@@ -1,9 +1,14 @@
 # Lifecycle host integration
 
 Ordinary production deployment prepares lifecycle storage and image identity
-under its existing deploy lock. This does not implement replacement activation,
-maintenance holds, inventory, request staging, or the downstream receipt verifier.
-Bootstrap and maintenance callsites are unchanged.
+under its deploy lock. That direct-build, exact-image, root-setup integration
+predates security maintenance. The security-maintenance change adds bounded
+lock waiting and refuses new stage work under a deployment hold, while allowing
+already-staged finish work; bootstrap now establishes a hold before package work
+and verifies effective APT policy, timers, and service commands. See the
+[maintenance reference](maintenance/README.md) for those controls. None of this
+implements replacement activation, inventory, request staging, or the downstream
+receipt verifier.
 
 ## Automated deployment sequence
 
