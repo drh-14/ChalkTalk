@@ -1,42 +1,57 @@
 # Lifecycle host integration
 
-This interface is additive. It does not implement deployment/replacement activation,
+Ordinary production deployment prepares lifecycle storage and image identity
+under its existing deploy lock. This does not implement replacement activation,
 maintenance holds, inventory, request staging, or the downstream receipt verifier.
-No bootstrap/deploy callsites are changed in this lifecycle change.
+Bootstrap and maintenance callsites are unchanged.
 
-## Provisioning invocation (security owner callsite)
+## Automated deployment sequence
 
-Before Compose creates writer containers, as root, invoke the checked-out release:
+`deploy.sh stage SHA` builds the exact clean release's four Dockerfiles directly,
+without interpolating the runtime Compose model. Release-qualified
+`chalktalk-ROLE:SHA` tags are discovery handles, not evidence. Deployment inspects
+nonzero immutable image IDs and discovers the three writer images' actual
+non-root effective UID/GID using isolated, read-only, networkless Node invocations
+with application entrypoints bypassed. All writers must have the same UID/GID;
+differing owners fail before provisioning rather than guessing or reassigning
+another writer's storage.
+
+Before runtime validation or writer creation, deployment invokes the exact
+release helper as root (non-root callers use `sudo -n`), with stdin detached:
 
 ```sh
-bash /srv/chalktalk/current/deployment/production/setup-lifecycle.sh \
-  /srv/chalktalk/shared/lifecycle 1000 1000
+bash "$release/deployment/production/setup-lifecycle.sh" \
+  "$LIFECYCLE_HOST_ROOT" "$writer_uid" "$writer_gid"
 ```
 
-Use the actual non-root image UID/GID (the current Node images use 1000:1000).
-The script is idempotent, refuses symlink/non-directory paths, creates a private
-root-owned lifecycle root and per-role writer-owned 0700 requests/evidence
-directories. It does not create/clear holds, acquire deploy.lock, activate a release,
-change service state, or remove evidence. Do not invoke hold.sh while retaining
-its internally acquired deploy.lock. Existing maintenance markers are not an
-operation-CAS or lifecycle activation fence; do not auto-clear them.
+The root defaults to `$CHALKTALK_DEPLOY_ROOT/shared/lifecycle` (normally
+`/srv/chalktalk/shared/lifecycle`); an explicit `LIFECYCLE_HOST_ROOT` override is
+used consistently by setup and Compose. The helper is idempotent, refuses unsafe
+paths, and creates private root-owned parents and writer-owned 0700 request and
+evidence directories. It acquires no lock and never removes evidence or holds.
+Do not invoke hold.sh while retaining its internally acquired deploy.lock.
+Maintenance markers are not an operation-CAS or lifecycle activation fence.
 
-Minimal serialized bootstrap/deploy callsite patch for the security owner:
+Deployment overrides stale inherited/env-file lifecycle identities with the exact
+Git SHA and inspected IDs. API/migrate, worker and collaboration select immutable
+images; web selects its release-qualified built tag. Runtime validation and startup
+share the derived context. Startup disables implicit builds and pulls, retaining
+ordinary migration dependencies. Existing observability images must already be
+available locally; missing images fail rather than implicitly pulling.
 
-1. Run the setup invocation before creating containers (not while holding a lock
-   that the invoked helper itself acquires; this helper acquires none).
-2. Build the actual release images and inspect each role's immutable image ID.
-3. Set `LIFECYCLE_RELEASE_ID` to the deployed Git commit and the three
-   `LIFECYCLE_{API,WORKER,COLLABORATION}_IMAGE_DIGEST` values to the exact inspected
-   `sha256:...` IDs. Supply those values to Compose at container creation.
-4. Start normally. An operator later binds an operation to the already-running
-   boot by staging its private request and signaling it, not by relabel/restart.
+Before smoke or pending/success markers, deployment independently verifies actual
+container images, lifecycle environment, running state and exact-release Compose
+provenance. Fresh finish and successful repeats reconstruct expectations from
+release tags without rebuilding, provisioning or restarting services. Missing or
+repointed tags fail closed in finish; stage can restore without repeating a
+previously successful provider smoke. No identities or credentials are written
+into the release checkout or shared production.env.
 
-The existing mutable image names are not evidence. A verifier must compare each
-reported digest to inspected container image identity independently. Missing or
-mismatched identity blocks replacement. Sample environment values are deliberately
-not valid image identities. Do not activate the new production configuration
-before the security-owned callsites provide this interface.
+The workflow's separate HTTPS-failure Compose diagnostic remains best-effort:
+it does not reconstruct lifecycle variables and may fail interpolation. This
+integration changes neither that workflow nor the external HTTPS-before-finish
+requirement. These checks establish ordinary deployment identity, not replacement
+eligibility or external-writer fencing.
 
 ## Mounts and durable files
 

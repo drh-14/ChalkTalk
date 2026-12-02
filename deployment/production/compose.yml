@@ -34,7 +34,7 @@ x-bounded-logs: &bounded-logs
 
 services:
   migrate:
-    image: chalktalk-api:local
+    image: ${LIFECYCLE_API_IMAGE_DIGEST:?Set the inspected immutable api image ID}
     build: *api-build
     <<: *app-environment
     command: ["node", "apps/api/dist/database/migrate.js"]
@@ -43,7 +43,7 @@ services:
     logging: *bounded-logs
 
   api:
-    image: chalktalk-api:local
+    image: ${LIFECYCLE_API_IMAGE_DIGEST:?Set the inspected immutable api image ID}
     build: *api-build
     <<: *app-environment
     environment:
@@ -80,6 +80,7 @@ services:
     logging: *bounded-logs
 
   worker:
+    image: ${LIFECYCLE_WORKER_IMAGE_DIGEST:?Set the inspected immutable worker image ID}
     build:
       context: ../..
       dockerfile: deployment/production/Dockerfile.worker
@@ -106,6 +107,7 @@ services:
     logging: *bounded-logs
 
   collaboration:
+    image: ${LIFECYCLE_COLLABORATION_IMAGE_DIGEST:?Set the inspected immutable collaboration image ID}
     build:
       context: ../..
       dockerfile: deployment/production/Dockerfile.collaboration
@@ -131,6 +133,7 @@ services:
     logging: *bounded-logs
 
   web:
+    image: chalktalk-web:${LIFECYCLE_RELEASE_ID:?Set the immutable deployed Git release ID}
     build:
       context: ../..
       dockerfile: deployment/production/Dockerfile.frontend
