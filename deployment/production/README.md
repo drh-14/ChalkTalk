@@ -25,12 +25,11 @@ Caddy serves the SPA and proxies `/api/*` to Express and `/collaboration` to Hoc
 
 ## Prepare a pinned release
 
-The lifecycle-enabled images cannot be started by the automatic or manual steps
-below until the security-owned bootstrap/deploy callsites provision the private
-mounts and supply inspected, immutable per-role image identity before container
-creation. Do not activate this configuration with sample identity values. See
-[lifecycle host integration](LIFECYCLE.md) for that prerequisite; these existing
-deployment steps do not yet implement it.
+Automatic deployment now prepares private lifecycle mounts and supplies inspected,
+immutable per-role image identities before container creation. Do not substitute
+sample identity values or use the old Compose-build procedure. See
+[lifecycle host integration](LIFECYCLE.md) for the preparation and verification
+contract. Bootstrap is unchanged.
 
 After the VM bootstrap and production environment are prepared, a successful
 `main` push CI run automatically starts the [production deploy
@@ -50,9 +49,11 @@ bootstrap to refresh `/srv/chalktalk/shared/production.env`. An old
 
 Set the independent `METRICS_TOKEN` and `GRAFANA_ADMIN_PASSWORD` secrets in the GitHub `production` environment and **rerun the manual VM bootstrap after its secret-plumbing PR merges, before deploying this dashboard release**. Bootstrap renders the token into `/srv/chalktalk/shared/production.env` and the password into the separate mode-`0600` `/srv/chalktalk/shared/grafana.env`. Only Grafana loads the latter file. Production Compose fails rather than starting with missing values. Do not print either file or paste either secret into a workflow log.
 
-The deploy builds all four images before Compose starts them and forces Compose
-to recreate services for each new SHA, even if images and configuration have
-not changed. It verifies the migration exit status, API health,
+The deploy builds all four images directly from the pinned release, then starts
+Compose without implicit builds or pulls and forces service recreation even if
+images and configuration have not changed. It verifies the actual release image
+and lifecycle identity of each writer before smoke or success markers. It also
+verifies the migration exit status, API health,
 worker/collaboration and monitoring process state, migration ledger, a temporary private
 Supabase Storage object write/read/delete, and one
 Resend-accepted synthetic email to `chalktalk602@gmail.com`. The runner then
@@ -71,31 +72,19 @@ requires the separate VM bootstrap to finish successfully and a valid production
 environment. Live VM/Supabase/Resend verification remains pending until
 bootstrap succeeds; local tests cannot substitute for that check.
 
-The following manual pinned-release procedure remains available for recovery:
+Manual recovery of an older pinned release is currently unavailable and has not
+been validated. The following preparation applies to a manually pinned release,
+but **direct Compose startup is not a supported recovery shortcut**: it requires the same
+image inspection, lifecycle storage preparation, and identity context as
+automatic deployment. The automatic `deploy.sh stage` and `finish` path accepts
+only the current `main` SHA. Do not use the former Compose-build commands for an
+older release; arrange a reviewed recovery procedure that preserves the
+[lifecycle host integration contract](LIFECYCLE.md).
 
 1. Point your domain's A/AAAA records at the VM. Allow inbound TCP 80/443 and UDP 443; allow outbound HTTPS, DNS, and PostgreSQL to Supabase. Do **not** publish API, Hocuspocus, or database ports.
 2. Clone this repository on the VM and check out an **explicit tested commit SHA**, not a moving branch: `git fetch origin && git checkout --detach <commit-sha>`. Record that SHA for rollback.
-3. On a bootstrapped VM, use `/srv/chalktalk/shared/production.env` and the separate `/srv/chalktalk/shared/grafana.env`, not secret files in the release checkout. Confirm bootstrap has populated both from the production environment settings, following the prerequisite above. `DOMAIN` has no scheme or trailing slash; the Supabase connection values must match its dashboard, with reserved password characters URL-encoded. For a standalone manual installation without bootstrap, prepare an owner-only environment file outside the checkout from [`.env.example`](.env.example), including independent `AUTH_TOKEN_SECRET` and `METRICS_TOKEN` values (for example, generate each with `openssl rand -hex 32`). Prepare a second owner-only file from [`grafana.env.example`](grafana.env.example) containing only `GRAFANA_ADMIN_PASSWORD`, also randomly generated. Substitute both paths in the commands below: export the first as `COMPOSE_ENV_FILE` so application containers receive it, and the second as `GRAFANA_ENV_FILE` so only Grafana receives the password.
-4. Validate without starting containers:
-
-   ```sh
-   export COMPOSE_ENV_FILE=/srv/chalktalk/shared/production.env
-   export GRAFANA_ENV_FILE=/srv/chalktalk/shared/grafana.env
-   docker compose --env-file "$COMPOSE_ENV_FILE" -f deployment/production/compose.yml config --quiet
-   docker compose --env-file "$COMPOSE_ENV_FILE" -f deployment/production/compose.yml config --services
-   ```
-
-   The expected services are `migrate`, `api`, `worker`, `collaboration`, `web`, `prometheus`, `loki`, `alloy`, `node-exporter`, `node-exporter-network`, and `grafana`. No PostgreSQL, SeaweedFS, SMTP, or Mailpit service should appear. Confirm Docker Engine is version 28 or newer with `docker version --format '{{.Server.Version}}'` before the manual `up`; the automatic deploy script enforces this because older releases can expose loopback-published ports to hosts on the same network.
-
-5. Build all four production images and start the stack:
-
-   ```sh
-   docker compose --env-file "$COMPOSE_ENV_FILE" -f deployment/production/compose.yml build web api collaboration worker
-   docker compose --env-file "$COMPOSE_ENV_FILE" -f deployment/production/compose.yml up -d
-   docker compose --env-file "$COMPOSE_ENV_FILE" -f deployment/production/compose.yml ps
-   docker compose --env-file "$COMPOSE_ENV_FILE" -f deployment/production/compose.yml logs --tail=100 migrate api web
-   curl -fsS https://YOUR_DOMAIN/api/health
-   ```
+3. On a bootstrapped VM, use `/srv/chalktalk/shared/production.env` and the separate `/srv/chalktalk/shared/grafana.env`, not secret files in the release checkout. Confirm bootstrap has populated both from the production environment settings, following the prerequisite above. `DOMAIN` has no scheme or trailing slash; the Supabase connection values must match its dashboard, with reserved password characters URL-encoded. For a standalone manual installation without bootstrap, prepare an owner-only environment file outside the checkout from [`.env.example`](.env.example), including independent `AUTH_TOKEN_SECRET` and `METRICS_TOKEN` values (for example, generate each with `openssl rand -hex 32`). Prepare a second owner-only file from [`grafana.env.example`](grafana.env.example) containing only `GRAFANA_ADMIN_PASSWORD`, also randomly generated. A reviewed manual procedure must export the first path as `COMPOSE_ENV_FILE` and the second as `GRAFANA_ENV_FILE` before Compose use.
+4. Confirm Docker Engine is version 28 or newer with `docker version --format '{{.Server.Version}}'` before any manual startup; older releases can expose loopback-published ports to hosts on the same network. Prepare and verify lifecycle identity as described above before using the release's runtime Compose model.
 
 `migrate` must exit with code 0. API, worker, and collaboration wait for it; Caddy waits for API health. First certificate issuance requires working public DNS and ports 80/443. The frontend is a static build; there is no Vite server, mock seed, or source bind mount.
 
@@ -127,7 +116,7 @@ ssh -N -L 3001:127.0.0.1:3001 ubuntu@YOUR_VM_HOST
 
 Then visit `http://127.0.0.1:3001` and sign in as `admin` with `GRAFANA_ADMIN_PASSWORD` from the production secrets. The tunnel uses the existing SSH port 22; do not open port 3001 in UFW or the OVHcloud network firewall. Prometheus's remote-write receiver is published **only on VM loopback** at `127.0.0.1:9090` for the [manually dispatched bounded k6 test](../load-test/README.md); never expose that port publicly. Loki has no host-published port.
 
-To verify the complete observability setup after deployment, make a harmless login attempt through the public API to populate HTTP and DB-client timing histograms, wait for two one-minute scrapes, then run this private full-series check from the pinned release checkout:
+To verify the complete observability setup after deployment, make a harmless login attempt through the public API to populate HTTP and DB-client timing histograms, then wait for two one-minute scrapes. The private full-series check below requires the pinned release's exact lifecycle identity context; the automatic deploy does not persist those variables for later shell sessions. See the [host integration contract](LIFECYCLE.md) and establish a reviewed, independently inspected context before running it:
 
 ```sh
 docker compose --env-file "$COMPOSE_ENV_FILE" -f deployment/production/compose.yml exec -T api node - < deployment/observability/verify-metrics.cjs
@@ -137,14 +126,17 @@ The [observability reference](../../documentation/api/observability.md) defines 
 
 `GRAFANA_ADMIN_PASSWORD` initializes the admin login only when the `grafana-data` volume is fresh. Once Grafana has started, its account database persists in that volume: changing the GitHub secret, rerunning bootstrap to rerender `grafana.env`, or recreating the container alone does **not** rotate the login. To rotate it, while signed in over the SSH tunnel, use **Profile → Change password** in Grafana to set a new strong password. Update the GitHub `production` environment secret `GRAFANA_ADMIN_PASSWORD` to that same value, then rerun the manual VM bootstrap to refresh the private `grafana.env`. Over the tunnel, sign out and verify that the old password fails and the new password succeeds. Do not put either password on a shell command line or in logs.
 
-Run these commands from the pinned release checkout with `COMPOSE_ENV_FILE` exported to the same environment-file path used by `--env-file` above.
+Run these inspection commands from the pinned release checkout. Compose commands
+now require the exact release and inspected image variables in their environment;
+the automatic deploy supplies them only to its own process. Establish a reviewed
+context satisfying the [host integration contract](LIFECYCLE.md) before using
+these commands. Do not use `restart` as a manual recovery shortcut.
 
 - `docker compose --env-file /srv/chalktalk/shared/production.env -f deployment/production/compose.yml logs -f --tail=100 api worker collaboration web`
-- `docker compose --env-file /srv/chalktalk/shared/production.env -f deployment/production/compose.yml restart api worker collaboration`
 - `docker compose --env-file /srv/chalktalk/shared/production.env -f deployment/production/compose.yml down` stops the stack. The managed data persists in Supabase; named volumes retain Caddy certificates, telemetry, and log-spool state. Do not run `down -v` unless you intend to remove those volumes.
 - Before launch, test authenticated signup, a post, a private resource upload/download/delete, a live collaboration session, and an accepted Resend message through the public domain. Confirm restricted files remain inaccessible to unauthorized users.
 - If Supabase DB or Storage is unavailable, expect API or worker failures; monitor logs and retry after service restoration. A failed migration must be repaired before starting the app.
 
-For automatic updates, verify backups before merging to `main` and record the previously deployed SHA for recovery. If you must recover manually, use the pinned-release procedure above; a later automatic run for a previously marked SHA checks the running release before skipping deployment and does not resend provider smoke. Schema migrations may not be reversible; reverting code alone is not a reliable database rollback. Supabase does not eliminate the need for backup/restore planning. A real VM and disposable Supabase-project smoke test must pass before placing non-test course data here.
+For automatic updates, verify backups before merging to `main` and record the previously deployed SHA for recovery. Manual recovery needs a reviewed lifecycle-aware procedure, not direct Compose startup; a later automatic run for a previously marked SHA checks the running release before skipping deployment and does not resend provider smoke. Schema migrations may not be reversible; reverting code alone is not a reliable database rollback. Supabase does not eliminate the need for backup/restore planning. A real VM and disposable Supabase-project smoke test must pass before placing non-test course data here.
 
 The API and worker images include qpdf, Poppler, Tesseract, and English OCR data. OCR settings are fixed in [`constants.ts`](../../apps/api/src/config/constants.ts); no OCR environment variables are required.
