@@ -12,6 +12,8 @@ import katex from "katex";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { getMathAnalysis } from "./mathDiagnostics.js";
 import { Discussion } from "./views.js";
+import { useState } from "react";
+import type { FeedFilters } from "../app/routes.js";
 
 vi.mock("../app/useConfirm.js", () => ({
   useConfirm: () => (request: string | { message: string }) =>
@@ -3624,7 +3626,7 @@ it("keeps the newest selected sort and cursor when an older sort request finishe
   ).toEqual({ sort: "oldest", cursor: "oldest-next" });
 });
 
-it("keeps a section open while choosing and summarizes it when closed without fetching", async () => {
+it("shows filter sections without accordion headers and keeps choices across closing", async () => {
   mockDesktopViewport();
   const fetchMock = vi.fn(async () => page([]));
   stubFetch(fetchMock);
@@ -3638,33 +3640,25 @@ it("keeps a section open while choosing and summarizes it when closed without fe
     />,
   );
   await screen.findByText("No posts yet.");
-  const show = screen.getByRole("button", { name: "Show" });
-  expect(show.getAttribute("aria-expanded")).toBe("true");
+  openFilters();
+  expect(screen.queryByRole("button", { name: /^Show/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Sort by/ })).toBeNull();
+  expect(screen.getByRole("heading", { name: "Show" })).toBeTruthy();
   await user.click(filterChoice("Show", "question"));
   await waitFor(() =>
     expect(feedRequests(fetchMock).at(-1)?.searchParams.get("type")).toBe(
       "question",
     ),
   );
-  expect(show.getAttribute("aria-expanded")).toBe("true");
-  expect(chosenFilter("Show")).toBe("question");
   const requests = fetchMock.mock.calls.length;
-  await user.click(show);
-  expect(show.getAttribute("aria-expanded")).toBe("false");
-  expect(show.textContent).toBe("Show · Questions");
-  expect(screen.queryByRole("group", { name: "Show" })).toBeNull();
-  expect(
-    screen
-      .getByRole("button", { name: "Sort by" })
-      .getAttribute("aria-expanded"),
-  ).toBe("true");
-  await user.click(show);
-  expect(show.getAttribute("aria-expanded")).toBe("true");
+  await user.click(screen.getByRole("button", { name: "Close filters" }));
+  openFilters();
   expect(chosenFilter("Show")).toBe("question");
+  expect(chosenFilter("Sort by")).toBe("recent_activity");
   expect(fetchMock.mock.calls.length).toBe(requests);
 });
 
-it("starts sections open on wide screens or without media queries and keeps that state on resize", async () => {
+it("shows every filter section immediately on wide screens and without media queries", async () => {
   stubFetch(vi.fn(async () => page([])));
   const props = {
     courseId: course.id,
@@ -3677,20 +3671,16 @@ it("starts sections open on wide screens or without media queries and keeps that
   expect(filterSection("Show")).toBeTruthy();
   expect(filterSection("Sort by")).toBeTruthy();
   view.unmount();
-  const resize = mockDesktopViewport();
+  mockDesktopViewport();
   renderWithFilters(<Discussion {...props} />);
   await screen.findByText("No posts yet.");
-  resize(false);
-  expect(
-    screen.getByRole("button", { name: "Show" }).getAttribute("aria-expanded"),
-  ).toBe("true");
+  expect(filterSection("Show")).toBeTruthy();
   expect(filterSection("Sort by")).toBeTruthy();
 });
 
-it("starts sections closed on phones with the current choices in their headers", async () => {
-  const resize = mockDesktopViewport(false);
+it("shows Show and Sort by choices immediately on phones", async () => {
+  mockDesktopViewport(false);
   stubFetch(vi.fn(async () => page([])));
-  const user = userEvent.setup();
   renderWithFilters(
     <Discussion
       courseId={course.id}
@@ -3700,16 +3690,145 @@ it("starts sections closed on phones with the current choices in their headers",
     />,
   );
   await screen.findByText("No posts yet.");
-  const show = screen.getByRole("button", { name: "Show · All posts" });
-  const sort = screen.getByRole("button", { name: "Sort by · Last updated" });
-  expect(show.getAttribute("aria-expanded")).toBe("false");
-  expect(sort.getAttribute("aria-expanded")).toBe("false");
-  expect(screen.queryByRole("radio")).toBeNull();
-  resize(true);
-  expect(show.getAttribute("aria-expanded")).toBe("false");
-  await user.click(sort);
-  expect(sort.getAttribute("aria-expanded")).toBe("true");
+  expect(chosenFilter("Show")).toBe("all");
   expect(chosenFilter("Sort by")).toBe("recent_activity");
+  expect(screen.queryByRole("button", { name: /^Show ·/ })).toBeNull();
+});
+
+function ControlledDiscussion({ initial }: { initial: FeedFilters }) {
+  const [filters, setFilters] = useState<FeedFilters>(initial);
+  return (
+    <Discussion
+      courseId={course.id}
+      course={course}
+      csrfToken="csrf"
+      filters={filters}
+      onFiltersChange={setFilters}
+      onNavigate={vi.fn()}
+    />
+  );
+}
+
+it("counts active filters on the trigger and clears them all while keeping sort", async () => {
+  mockDesktopViewport();
+  const folders = Array.from({ length: 3 }, (_, index) => ({
+    id: `f${index}`,
+    name: `Week ${index + 1}`,
+  }));
+  const fetchMock = vi.fn(async (url: string) => {
+    if (url.endsWith("/post-folders")) return json({ data: folders });
+    return page([]);
+  });
+  stubFetch(fetchMock);
+  const user = userEvent.setup();
+  renderWithFilters(
+    <ControlledDiscussion initial={{ tags: ["a", "b"], sort: "newest" }} />,
+  );
+  await screen.findByRole("button", { name: "Filters" });
+  const trigger = screen.getByRole("button", { name: "Filters" });
+  openFilters();
+  await user.click(filterChoice("Show", "question"));
+  await user.click(await screen.findByRole("checkbox", { name: "Week 2" }));
+  await waitFor(() =>
+    expect(
+      document.getElementById(trigger.getAttribute("aria-describedby")!)
+        ?.textContent,
+    ).toBe("4 active filters"),
+  );
+  expect(trigger.querySelector(".filter-count")?.textContent).toBe("4");
+  await user.click(screen.getByRole("button", { name: "Clear all" }));
+  await waitFor(() => {
+    const params = feedRequests(fetchMock).at(-1)!.searchParams;
+    expect(params.has("type")).toBe(false);
+    expect(params.has("tag")).toBe(false);
+    expect(params.has("folder")).toBe(false);
+    expect(params.get("sort")).toBe("newest");
+  });
+  expect(trigger.querySelector(".filter-count")).toBeNull();
+  expect(
+    screen.getByRole("button", { name: "Clear all" }).matches(":disabled"),
+  ).toBe(true);
+});
+
+it("shows six folders with a control revealing the rest and keeps selected folders visible", async () => {
+  mockDesktopViewport();
+  const folders = Array.from({ length: 20 }, (_, index) => ({
+    id: `f${index}`,
+    name: `Week ${index + 1}`,
+  }));
+  stubFetch(
+    vi.fn(async (url: string) => {
+      if (url.endsWith("/post-folders")) return json({ data: folders });
+      return page([]);
+    }),
+  );
+  const user = userEvent.setup();
+  renderWithFilters(<ControlledDiscussion initial={{ folders: ["f19"] }} />);
+  await screen.findByRole("button", { name: "Filters" });
+  openFilters();
+  const group = within(
+    await screen.findByRole("group", { name: "Filter by folder" }),
+  );
+  await group.findByRole("checkbox", { name: "Week 20" });
+  expect(group.queryByRole("checkbox", { name: "Week 7" })).toBeNull();
+  expect(group.getAllByRole("checkbox")).toHaveLength(1 + 6 + 1);
+  await user.click(screen.getByRole("button", { name: "13 more folders" }));
+  expect(group.getAllByRole("checkbox")).toHaveLength(21);
+  await user.click(screen.getByRole("button", { name: "Show fewer folders" }));
+  expect(group.queryByRole("checkbox", { name: "Week 7" })).toBeNull();
+});
+
+it("names a single hidden folder in the singular", async () => {
+  mockDesktopViewport();
+  const folders = Array.from({ length: 7 }, (_, index) => ({
+    id: `f${index}`,
+    name: `Week ${index + 1}`,
+  }));
+  stubFetch(
+    vi.fn(async (url: string) => {
+      if (url.endsWith("/post-folders")) return json({ data: folders });
+      return page([]);
+    }),
+  );
+  const user = userEvent.setup();
+  renderWithFilters(<ControlledDiscussion initial={{}} />);
+  await screen.findByRole("button", { name: "Filters" });
+  openFilters();
+  const group = within(
+    await screen.findByRole("group", { name: "Filter by folder" }),
+  );
+  await group.findByRole("checkbox", { name: "Week 6" });
+  expect(group.queryByRole("checkbox", { name: "Week 7" })).toBeNull();
+  await user.click(
+    await screen.findByRole("button", { name: "1 more folder" }),
+  );
+  expect(group.getByRole("checkbox", { name: "Week 7" })).toBeTruthy();
+});
+
+it("hides the more-folders control when the only extra folder is selected", async () => {
+  mockDesktopViewport();
+  const folders = Array.from({ length: 7 }, (_, index) => ({
+    id: `f${index}`,
+    name: `Week ${index + 1}`,
+  }));
+  stubFetch(
+    vi.fn(async (url: string) => {
+      if (url.endsWith("/post-folders")) return json({ data: folders });
+      return page([]);
+    }),
+  );
+  renderWithFilters(<ControlledDiscussion initial={{ folders: ["f6"] }} />);
+  await screen.findByRole("button", { name: "Filters" });
+  openFilters();
+  const group = within(
+    await screen.findByRole("group", { name: "Filter by folder" }),
+  );
+  await group.findByRole("checkbox", { name: "Week 7" });
+  expect(group.getAllByRole("checkbox")).toHaveLength(1 + 7);
+  expect(screen.queryByRole("button", { name: /more folders/ })).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: "Show fewer folders" }),
+  ).toBeNull();
 });
 
 it("falls back to All posts for an unknown Show filter", async () => {
@@ -3766,12 +3885,13 @@ it("disables the sidebar filters in the staff duplicate view", async () => {
   expect(
     filterChoices("Sort by").every((input) => input.matches(":disabled")),
   ).toBe(true);
-  for (const section of ["Show", "Sort by"] as const) {
-    const header = within(sidebar).getByRole("button", { name: section });
-    expect(header.matches(":disabled")).toBe(false);
-    await user.click(header);
-    expect(header.getAttribute("aria-expanded")).toBe("false");
-  }
+  for (const section of ["Show", "Sort by"] as const)
+    expect(
+      within(sidebar).getByRole("heading", { name: section }),
+    ).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Clear all" }).matches(":disabled"),
+  ).toBe(true);
 });
 
 it("lays out each card with a type badge, status, preview, and byline from the post type list", async () => {
@@ -4031,7 +4151,7 @@ it("combines tags, matches all by default, and switches to any or clears them", 
   openFilters();
   await user.click(screen.getByRole("button", { name: "Clear all" }));
   await waitFor(() => expect(lastParams().has("tag")).toBe(false));
-  expect(screen.queryByRole("button", { name: /^Tags/ })).toBeNull();
+  expect(screen.queryByRole("heading", { name: "Tags" })).toBeNull();
   expect(screen.getByRole("heading", { name: "Selected" })).toBeTruthy();
 });
 
@@ -4054,7 +4174,8 @@ it("announces the tag limit and leaves ten active tags unchanged", async () => {
     />,
   );
   await screen.findByRole("link", { name: /Eleventh/ });
-  expect(screen.getByRole("button", { name: "Tags" })).toBeTruthy();
+  openFilters();
+  expect(screen.getByRole("heading", { name: "Tags" })).toBeTruthy();
   const requests = feedRequests(fetchMock).length;
   await user.click(
     screen.getByRole("button", { name: "Filter by tag eleventh" }),
@@ -4064,9 +4185,12 @@ it("announces the tag limit and leaves ten active tags unchanged", async () => {
   const limit = await screen.findByText("At most 10 tags can be combined.");
   expect(limit.getAttribute("role")).toBe("status");
   expect(feedRequests(fetchMock)).toHaveLength(requests);
-  openFilters();
-  await user.click(screen.getByRole("button", { name: "Tags" }));
-  expect(screen.getByRole("button", { name: "Tags · 10" })).toBeTruthy();
+  expect(
+    screen.getAllByRole("button", { name: /^Remove tag filter/ }),
+  ).toHaveLength(10);
+  await user.click(screen.getByRole("button", { name: "Clear all" }));
+  expect(onFiltersChange).toHaveBeenCalled();
+  expect(screen.queryByText("At most 10 tags can be combined.")).toBeNull();
 });
 
 it("disables tag chips and the tag match in the staff duplicate view", async () => {
@@ -4102,9 +4226,7 @@ it("disables tag chips and the tag match in the staff duplicate view", async () 
     screen.getByRole("group", { name: "Match" }),
   ).getAllByRole("radio"))
     expect(radio.matches(":disabled")).toBe(true);
-  expect(
-    screen.getByRole("button", { name: "Tags" }).matches(":disabled"),
-  ).toBe(false);
+  expect(screen.getByRole("heading", { name: "Tags" })).toBeTruthy();
 });
 
 function pinFixture(options: {
@@ -7462,6 +7584,44 @@ it.each([true, false])(
     expect(screen.queryByRole("dialog", { name: "Post filters" })).toBeNull();
   },
 );
+
+it("labels the stretched mobile New post button with visible text", async () => {
+  const resize = mockDesktopViewport(false);
+  stubFetch(vi.fn(async () => page([])));
+  render(
+    <Discussion
+      courseId={course.id}
+      course={course}
+      csrfToken="csrf"
+      onNavigate={vi.fn()}
+    />,
+  );
+  const create = screen.getByRole("button", { name: "New post" });
+  expect(create.textContent).toBe("New post");
+  expect(create.classList.contains("create-post")).toBe(true);
+  resize(true);
+  const desktop = screen.getByRole("button", { name: "New post" });
+  expect(desktop.textContent).toBe("");
+});
+
+it("shows View saved draft as the mobile create button text in an archived course", async () => {
+  const resize = mockDesktopViewport(false);
+  stubFetch(vi.fn(async () => page([])));
+  render(
+    <Discussion
+      courseId={course.id}
+      course={{ ...course, status: "archived" }}
+      csrfToken="csrf"
+      onNavigate={vi.fn()}
+    />,
+  );
+  const create = screen.getByRole("button", { name: "View saved draft" });
+  expect(create.textContent).toBe("View saved draft");
+  expect(create.hasAttribute("aria-label")).toBe(false);
+  resize(true);
+  const desktop = screen.getByRole("button", { name: "View saved draft" });
+  expect(desktop.textContent).toBe("");
+});
 
 it("expands mobile search below its icon toolbar and retains query and focus", async () => {
   const resize = mockDesktopViewport(false);

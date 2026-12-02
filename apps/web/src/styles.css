@@ -637,104 +637,6 @@ h2[tabindex="-1"]:focus {
 .discussion-sidebar fieldset:disabled {
   opacity: 0.5;
 }
-.filter-section + .filter-section {
-  border-top: 1px solid var(--line-strong);
-  margin-top: 1rem;
-  padding-top: 1rem;
-}
-.filter-section-heading {
-  font-size: inherit;
-  margin: 0;
-}
-.filter-section-toggle {
-  align-items: center;
-  background: none;
-  border: 0;
-  border-radius: 0.4rem;
-  color: var(--ink);
-  cursor: pointer;
-  display: flex;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 600;
-  gap: 0.5rem;
-  justify-content: space-between;
-  letter-spacing: 0.08em;
-  padding: 0.35rem 0.6rem;
-  text-align: left;
-  text-transform: uppercase;
-  width: 100%;
-}
-.filter-section-toggle:hover {
-  background: var(--surface);
-  color: var(--ink);
-}
-.filter-section-toggle:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 1px;
-}
-/* The current choice reads as ordinary text beside the section label. */
-.filter-section-summary {
-  color: var(--ink);
-  font-family: var(--font-sans);
-  font-size: 0.9rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-}
-.filter-section-toggle svg {
-  color: var(--ink-muted);
-  flex: none;
-  height: 1rem;
-  transform: rotate(-90deg);
-  transition: transform 160ms ease;
-  width: 1rem;
-}
-.filter-section.open .filter-section-toggle svg {
-  transform: none;
-}
-.filter-section-panel {
-  margin-top: 0.35rem;
-}
-.folder-filter-label {
-  border: 0;
-  color: var(--ink-muted);
-  display: grid;
-  font-size: 0.9rem;
-  gap: 0.3rem;
-  margin: 0;
-  min-width: 0;
-  padding: 0.25rem 0;
-}
-.folder-filter-label legend {
-  font-weight: 600;
-  padding: 0 0.6rem;
-}
-.folder-filter-choice {
-  padding-left: 0.6rem;
-}
-.folder-filter-choice {
-  align-items: center;
-  color: var(--ink);
-  display: flex;
-  gap: 0.45rem;
-  min-height: 2rem;
-  min-width: 0;
-}
-.folder-filter-choice input {
-  accent-color: var(--accent);
-  flex: none;
-}
-.folder-filter-name {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.folder-filter-hint {
-  color: var(--ink-muted);
-  font-size: 0.8rem;
-  line-height: 1.35;
-  margin: 0.15rem 0 0;
-}
 .folder-manager input {
   background: var(--surface-raised);
   border: 1px solid var(--line-strong);
@@ -777,39 +679,6 @@ h2[tabindex="-1"]:focus {
 }
 .folder-manager li > .text-button {
   margin-left: 0.35rem;
-}
-.filter-choices {
-  display: grid;
-  gap: 0.1rem;
-}
-.filter-choice {
-  border-radius: 0.4rem;
-  color: var(--ink-muted);
-  cursor: pointer;
-  display: block;
-  font-size: 0.86rem;
-  padding: 0.32rem 0.6rem;
-}
-.filter-choice.nested {
-  padding-left: 1.5rem;
-}
-.filter-choice:hover {
-  background: var(--surface);
-  color: var(--ink);
-}
-.filter-choice:has(input:checked) {
-  background: none;
-  border-radius: 0;
-  box-shadow: inset 3px 0 0 var(--accent);
-  color: var(--accent-ink);
-  font-weight: 700;
-}
-.filter-choice:has(input:focus-visible) {
-  outline: 3px solid var(--focus);
-  outline-offset: 1px;
-}
-.filter-choices:disabled .filter-choice {
-  cursor: default;
 }
 .discussion-feed {
   border-right: 1px solid #dde3d9;
@@ -1398,24 +1267,6 @@ h2[tabindex="-1"]:focus {
 .active-tags .tag-chip:disabled {
   cursor: default;
   opacity: 0.5;
-}
-.tag-match {
-  align-items: center;
-  display: flex;
-  gap: 0.25rem;
-  margin-top: 0.75rem;
-}
-.tag-match legend {
-  color: var(--ink-muted);
-  float: left;
-  font-size: 0.85rem;
-  margin: 0 0.35rem 0 0.5rem;
-}
-.tag-match .filter-choice {
-  padding: 0.25rem 0.65rem;
-}
-.filter-section-panel > .text-button {
-  margin: 0.6rem 0 0;
 }
 .tag-limit {
   color: var(--ink-muted);
@@ -5011,39 +4862,6 @@ main input[type="file"]:hover::file-selector-button {
 .feed-end {
   height: 1px;
 }
-/* Staff-only entry for reviewing merged duplicates, under the Show list. */
-.review-choice {
-  align-items: center;
-  background: none;
-  border: 0;
-  border-top: 1px solid var(--line);
-  border-radius: 0;
-  display: flex;
-  font: inherit;
-  font-size: 0.86rem;
-  justify-content: space-between;
-  margin-top: 0.35rem;
-  padding-top: 0.55rem;
-  text-align: left;
-  width: 100%;
-}
-.review-choice.active {
-  box-shadow: inset 3px 0 0 var(--accent);
-  color: var(--accent-ink);
-  font-weight: 700;
-}
-.review-choice-note {
-  background: var(--surface-sunken);
-  border-radius: 999px;
-  color: var(--ink-muted);
-  font-size: 0.7rem;
-  font-weight: 600;
-  padding: 0.05rem 0.45rem;
-}
-.review-choice:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 1px;
-}
 /* Search and New post share one shape so the row reads as one control. */
 .discussion-toolbar > .search-field,
 .discussion-toolbar > .button {
@@ -5831,10 +5649,10 @@ main input[type="file"]:hover::file-selector-button {
 
 /* Filters cover content rather than reserving a sidebar or changing the feed. */
 .filter-overlay {
-  background: var(--surface-sunken);
+  background: var(--surface-raised);
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-md);
-  box-shadow: 0 16px 40px rgba(29, 43, 38, 0.18);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 12px 28px rgba(29, 43, 38, 0.14);
   display: flex;
   flex-direction: column;
   position: fixed;
@@ -5849,16 +5667,261 @@ main input[type="file"]:hover::file-selector-button {
   display: flex;
   justify-content: space-between;
   flex: none;
-  padding: 0.65rem 0.9rem;
+  padding: 0 0.25rem 0 1rem;
   border-bottom: 1px solid var(--line);
-  color: var(--accent-ink);
+  color: var(--ink);
+}
+.filter-overlay-actions {
+  align-items: center;
+  display: flex;
 }
 .filter-overlay-heading button {
   min-height: 44px;
 }
+.filter-overlay-actions .text-button {
+  padding-inline: 0.6rem;
+}
+.filter-overlay-actions .text-button:disabled {
+  color: var(--ink-subtle);
+  cursor: default;
+  text-decoration: none;
+}
+.filter-overlay-close {
+  align-items: center;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: inline-flex;
+  justify-content: center;
+  min-width: 44px;
+}
+.filter-overlay-close:hover {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+.filter-overlay-close:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: -3px;
+}
 .filter-overlay-body {
+  background: none;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
   overflow-y: auto;
   overscroll-behavior: contain;
+  padding: 0.9rem 1rem 1rem;
+}
+.filter-section-head {
+  align-items: baseline;
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+.filter-section-heading {
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 700;
+  margin: 0;
+}
+
+/* Show, folder and duplicate choices are wrapping chips over native inputs. */
+.filter-choices.chips,
+.folder-filter-label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.filter-choice,
+.folder-filter-choice {
+  align-items: center;
+  background: #e9eee5;
+  border: 0;
+  border-radius: 999px;
+  color: var(--ink-muted);
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 0.875rem;
+  gap: 0.3rem;
+  line-height: 1.2;
+  min-height: 2rem;
+  padding: 0.35rem 0.75rem;
+  position: relative;
+}
+.filter-choice:hover,
+.folder-filter-choice:hover {
+  background: var(--accent-soft);
+  color: var(--ink);
+}
+.filter-choice:has(input:checked),
+.folder-filter-choice:has(input:checked),
+.review-choice.active {
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+.filter-choice:has(input:focus-visible),
+.folder-filter-choice:has(input:focus-visible),
+.chip-button:focus-visible,
+.folder-filter-more:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 1px;
+}
+/* The real checkbox covers its chip invisibly, so the whole chip is the hit target. */
+.folder-filter-choice input {
+  cursor: inherit;
+  height: 100%;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  position: absolute;
+  width: 100%;
+}
+.folder-filter-label {
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  padding: 0;
+}
+.folder-filter-label legend {
+  border: 0;
+  clip: rect(0 0 0 0);
+  height: 1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+.folder-filter-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.folder-filter-more {
+  background: none;
+  border: 1px dashed var(--line-strong);
+  border-radius: 999px;
+  color: var(--accent-ink);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 700;
+  min-height: 2rem;
+  padding: 0.35rem 0.75rem;
+}
+.folder-filter-hint {
+  color: var(--ink-muted);
+  flex-basis: 100%;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  margin: 0.15rem 0 0;
+}
+.filter-choices:disabled .filter-choice,
+.folder-filter-label:disabled .folder-filter-choice {
+  cursor: default;
+}
+.review-choice-note {
+  font-weight: 500;
+  opacity: 0.8;
+}
+
+/* Sort and tag Match are equal-width segmented controls. */
+.filter-choices.segmented {
+  background: var(--surface-sunken);
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  display: grid;
+  gap: 0;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  padding: 3px;
+}
+.filter-choices.segmented .filter-choice {
+  background: none;
+  border-radius: 0.45rem;
+  justify-content: center;
+  min-width: 0;
+  padding-inline: 0.4rem;
+  text-align: center;
+  /* Four sorts (with a search) cannot fit one line each in a narrow popup. */
+  white-space: normal;
+}
+.filter-choices.segmented .filter-choice:has(input:checked) {
+  background: var(--surface-raised);
+  box-shadow: 0 1px 2px rgba(29, 43, 38, 0.12);
+  color: var(--ink);
+}
+.tag-match {
+  margin-top: 0.6rem;
+}
+.tag-match legend {
+  color: var(--ink-muted);
+  font-size: 0.8rem;
+  margin-bottom: 0.3rem;
+  padding: 0;
+}
+.active-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Manage folders reads as a small link under the folder chips. */
+.filter-overlay .folder-manager {
+  border-top: 0;
+  margin: 0.6rem 0 0;
+  padding: 0;
+}
+.filter-overlay .folder-manager summary {
+  color: var(--accent-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  list-style: none;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  width: max-content;
+}
+.filter-overlay .folder-manager summary::-webkit-details-marker {
+  display: none;
+}
+
+@media (max-width: 850px) {
+  .filter-overlay .filter-choice,
+  .filter-overlay .folder-filter-choice,
+  .filter-overlay .folder-filter-more,
+  .filter-overlay .folder-manager summary {
+    min-height: 44px;
+  }
+  .filter-overlay .folder-manager summary {
+    align-items: center;
+    display: flex;
+  }
+}
+
+/* Active filter count on the Filters trigger. */
+.filter-overlay-trigger {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.35rem;
+  justify-content: center;
+}
+.filter-count {
+  align-items: center;
+  background: var(--accent);
+  border-radius: 999px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 0.75rem;
+  height: 1.25rem;
+  justify-content: center;
+  min-width: 1.25rem;
+  padding: 0 0.3rem;
 }
 .discussion-toolbar {
   display: grid;
@@ -5880,7 +5943,7 @@ main input[type="file"]:hover::file-selector-button {
   display: none;
 }
 .discussion-toolbar.mobile-tools {
-  grid-template-columns: 44px 44px minmax(0, 1fr);
+  grid-template-columns: 44px minmax(0, 1fr) auto;
 }
 .mobile-tools > .mobile-search-toggle {
   grid-row: 1;
@@ -6008,10 +6071,6 @@ main input[type="file"]:hover::file-selector-button {
     grid-column: 3;
     position: relative;
   }
-  .filter-overlay .filter-section-toggle,
-  .filter-overlay .filter-choice {
-    min-height: 44px;
-  }
 }
 
 @media (min-width: 851px) {
@@ -6070,6 +6129,12 @@ main input[type="file"]:hover::file-selector-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+.discussion-toolbar.mobile-tools > .create-post {
+  gap: 0.45rem;
+  justify-self: stretch;
+  padding-inline: 0.75rem;
+  width: auto;
 }
 .mobile-search-toggle {
   border: 1px solid transparent;

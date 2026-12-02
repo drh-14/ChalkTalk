@@ -503,70 +503,31 @@ const SORT_LABELS: Record<PostSort, string> = {
   oldest: "Oldest",
 };
 
-/** Filter sections open on wide screens and start closed on phones, decided once per visit. */
-function initiallyOpen() {
-  return !(
-    typeof window !== "undefined" &&
-    typeof window.matchMedia === "function" &&
-    !window.matchMedia("(min-width: 851px)").matches
-  );
-}
+/** Folders shown before the "more folders" control; selected folders always show. */
+const FOLDER_PREVIEW_COUNT = 6;
 
-/** An accordion section of the filter overlay; a closed header also names the current choice. */
+/** A filter overlay section: always shown, with a plain heading and optional heading action. */
 function FilterSection({
   name,
-  summary,
-  open,
-  onToggle,
+  action,
   children,
 }: {
   name: string;
-  summary: string;
-  open: boolean;
-  onToggle: () => void;
+  action?: ReactNode;
   children: ReactNode;
 }) {
-  const panelId = useId();
   return (
-    <section className={`filter-section${open ? " open" : ""}`}>
-      <h2 className="filter-section-heading">
-        <button
-          type="button"
-          className="filter-section-toggle"
-          aria-expanded={open}
-          aria-controls={panelId}
-          onClick={onToggle}
-        >
-          <span>
-            {name}
-            {!open && (
-              <>
-                {" "}
-                <span className="filter-section-summary">· {summary}</span>
-              </>
-            )}
-          </span>
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="m6 9 6 6 6-6" />
-          </svg>
-        </button>
-      </h2>
-      <div id={panelId} className="filter-section-panel" hidden={!open}>
-        {children}
+    <section className="filter-section">
+      <div className="filter-section-head">
+        <h2 className="filter-section-heading">{name}</h2>
+        {action}
       </div>
+      {children}
     </section>
   );
 }
 
-/** Single-choice rows built on native radios, so arrow keys and disabling work as usual. */
+/** Single-choice chips or segments built on native radios, so arrow keys and disabling work as usual. */
 function ChoiceGroup({
   name,
   value,
@@ -574,6 +535,7 @@ function ChoiceGroup({
   disabled,
   showLegend,
   className,
+  variant = "chips",
   onChange,
 }: {
   name: string;
@@ -582,22 +544,20 @@ function ChoiceGroup({
   disabled?: boolean;
   showLegend?: boolean;
   className?: string;
+  variant?: "chips" | "segmented";
   onChange: (value: string) => void;
 }) {
   const inputName = useId();
   return (
     <fieldset
-      className={`filter-choices${className ? ` ${className}` : ""}`}
+      className={`filter-choices ${variant}${className ? ` ${className}` : ""}`}
       disabled={disabled}
     >
       <legend className={showLegend ? undefined : "visually-hidden"}>
         {name}
       </legend>
       {choices.map((choice) => (
-        <label
-          key={choice.value}
-          className={`filter-choice${choice.nested ? " nested" : ""}`}
-        >
+        <label key={choice.value} className="filter-choice">
           <input
             type="radio"
             className="visually-hidden"
@@ -2543,16 +2503,7 @@ function DiscussionContent({
   const filterOverlay = useFilterOverlay(courseId, postId);
   const closeFilterOverlay = filterOverlay.close;
   const [tagLimitReached, setTagLimitReached] = useState(false);
-  const [openSections, setOpenSections] = useState(() => {
-    const open = initiallyOpen();
-    return { show: open, sort: open, tags: open, folders: open };
-  });
-  function toggleSection(section: keyof typeof openSections) {
-    setOpenSections((current) => ({
-      ...current,
-      [section]: !current[section],
-    }));
-  }
+  const [showAllFolders, setShowAllFolders] = useState(false);
   const [localFilters, setLocalFilters] = useState<FeedFilters>({});
   // Locally, a chosen sort belongs to the search it was chosen for; the URL drops it on a new search.
   const [localSortQuery, setLocalSortQuery] = useState<string>();
@@ -2834,6 +2785,26 @@ function DiscussionContent({
         ? "relevance"
         : "recent_activity";
   const search = feedSearch(query, activeFilters);
+  const activeFilterCount =
+    (filter !== "all" ? 1 : 0) +
+    (activeFilters.folders?.length ? 1 : 0) +
+    tags.length;
+  const selectedFolderIds = new Set(activeFilters.folders ?? []);
+  const visibleFolders = showAllFolders
+    ? folders
+    : folders.filter(
+        (folder, index) =>
+          index < FOLDER_PREVIEW_COUNT || selectedFolderIds.has(folder.id),
+      );
+  function clearAllFilters() {
+    const next = { ...activeFilters };
+    delete next.filter;
+    delete next.folders;
+    delete next.tags;
+    delete next.tagMatch;
+    setTagLimitReached(false);
+    changeFilters(next);
+  }
   const searchRef = useRef(search);
   searchRef.current = search;
   function changeTags(nextTags: string[]) {
@@ -3516,6 +3487,8 @@ function DiscussionContent({
       setReviewError(message(caught));
     }
   }
+  const createLabel =
+    course?.status === "archived" ? "View saved draft" : "New post";
   const toolControls = {
     search: (
       <div
@@ -3573,13 +3546,7 @@ function DiscussionContent({
         className="button primary create-post"
         disabled={!course || course.status === "deleting"}
         onClick={() => openComposer()}
-        aria-label={
-          course?.status === "archived"
-            ? "View saved draft"
-            : desktopTools
-              ? "New post"
-              : "Create post"
-        }
+        aria-label={desktopTools ? createLabel : undefined}
       >
         <svg
           aria-hidden="true"
@@ -3593,6 +3560,7 @@ function DiscussionContent({
         >
           <path d="M12 5v14M5 12h14" />
         </svg>
+        {!desktopTools && <span>{createLabel}</span>}
       </button>
     ),
     filters: (
@@ -3603,11 +3571,17 @@ function DiscussionContent({
         ref={filterOverlay.trigger}
         aria-expanded={filterOverlay.open}
         aria-controls="post-filters"
+        aria-describedby={activeFilterCount ? "post-filters-count" : undefined}
         onClick={() =>
           filterOverlay.open ? filterOverlay.close(true) : filterOverlay.show()
         }
       >
         Filters
+        {activeFilterCount > 0 && (
+          <span className="filter-count" aria-hidden="true">
+            {activeFilterCount}
+          </span>
+        )}
       </button>
     ),
     toggle: (
@@ -3695,35 +3669,48 @@ function DiscussionContent({
           >
             <div className="filter-overlay-heading">
               <strong>Filters</strong>
-              <button
-                type="button"
-                className="text-button"
-                aria-label="Close filters"
-                onClick={() => filterOverlay.close(true)}
-              >
-                Close
-              </button>
+              <div className="filter-overlay-actions">
+                <button
+                  type="button"
+                  className="text-button"
+                  disabled={!activeFilterCount || postView === "duplicates"}
+                  onClick={clearAllFilters}
+                >
+                  Clear all
+                </button>
+                <button
+                  type="button"
+                  className="filter-overlay-close"
+                  aria-label="Close filters"
+                  onClick={() => filterOverlay.close(true)}
+                >
+                  <svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    width="18"
+                    height="18"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  >
+                    <path d="M6 6l12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              </div>
             </div>
             <aside
               className="discussion-sidebar filter-overlay-body"
               aria-label="Filter choices"
               inert={!filterOverlay.open}
             >
-              <FilterSection
-                name="Show"
-                summary={
-                  activeFilter?.ariaLabel ?? activeFilter?.label ?? "All posts"
-                }
-                open={openSections.show}
-                onToggle={() => toggleSection("show")}
-              >
+              <FilterSection name="Show">
                 <ChoiceGroup
                   name="Show"
                   value={postView === "duplicates" ? "" : filter}
                   choices={filterOptions.map((item) => ({
                     value: item.key,
                     label: item.ariaLabel ?? item.label,
-                    nested: item.nested,
                   }))}
                   onChange={async (key) => {
                     if (!(await switchPostView("posts"))) return;
@@ -3736,7 +3723,7 @@ function DiscussionContent({
                 {staff && (
                   <button
                     type="button"
-                    className={`filter-choice review-choice${postView === "duplicates" ? " active" : ""}`}
+                    className={`filter-choice chip-button review-choice${postView === "duplicates" ? " active" : ""}`}
                     aria-pressed={postView === "duplicates"}
                     onClick={() =>
                       switchPostView(
@@ -3749,19 +3736,16 @@ function DiscussionContent({
                       <span className="visually-hidden"> (merged posts)</span>
                     </span>
                     <span className="review-choice-note" aria-hidden="true">
-                      Staff
+                      {" "}
+                      · Staff
                     </span>
                   </button>
                 )}
               </FilterSection>
-              <FilterSection
-                name="Sort by"
-                summary={SORT_LABELS[sort]}
-                open={openSections.sort}
-                onToggle={() => toggleSection("sort")}
-              >
+              <FilterSection name="Sort by">
                 <ChoiceGroup
                   name="Sort by"
+                  variant="segmented"
                   value={sort}
                   disabled={postView === "duplicates"}
                   choices={(query ? SORTS : SORTS.slice(1)).map((value) => ({
@@ -3777,18 +3761,7 @@ function DiscussionContent({
                   }}
                 />
               </FilterSection>
-              <FilterSection
-                name="Folders"
-                summary={
-                  !activeFilters.folders?.length
-                    ? "All posts"
-                    : activeFilters.folders.includes("unfiled")
-                      ? "No folder"
-                      : `${activeFilters.folders.length} selected`
-                }
-                open={openSections.folders}
-                onToggle={() => toggleSection("folders")}
-              >
+              <FilterSection name="Folders">
                 <fieldset
                   className="folder-filter-label"
                   disabled={postView === "duplicates"}
@@ -3807,7 +3780,7 @@ function DiscussionContent({
                     />
                     All posts
                   </label>
-                  {folders.map((folder) => (
+                  {visibleFolders.map((folder) => (
                     <label key={folder.id} className="folder-filter-choice">
                       <input
                         type="checkbox"
@@ -3839,6 +3812,21 @@ function DiscussionContent({
                       <span className="folder-filter-name">{folder.name}</span>
                     </label>
                   ))}
+                  {(showAllFolders ||
+                    visibleFolders.length < folders.length) && (
+                    <button
+                      type="button"
+                      className="folder-filter-more"
+                      aria-expanded={showAllFolders}
+                      onClick={() => setShowAllFolders((value) => !value)}
+                    >
+                      {showAllFolders
+                        ? "Show fewer folders"
+                        : folders.length - visibleFolders.length === 1
+                          ? "1 more folder"
+                          : `${folders.length - visibleFolders.length} more folders`}
+                    </button>
+                  )}
                   {activeFilters.folders?.includes("unfiled") && (
                     <p className="folder-filter-hint" role="status">
                       Showing posts with no folder.
@@ -3902,12 +3890,7 @@ function DiscussionContent({
                 )}
               </FilterSection>
               {tags.length > 0 && (
-                <FilterSection
-                  name="Tags"
-                  summary={String(tags.length)}
-                  open={openSections.tags}
-                  onToggle={() => toggleSection("tags")}
-                >
+                <FilterSection name="Tags">
                   <ul className="active-tags" aria-label="Active tags">
                     {tags.map((tag) => (
                       <li key={tag}>
@@ -3930,6 +3913,7 @@ function DiscussionContent({
                     <ChoiceGroup
                       name="Match"
                       showLegend
+                      variant="segmented"
                       className="tag-match"
                       value={tagMatch ?? "all"}
                       disabled={postView === "duplicates"}
@@ -3945,14 +3929,6 @@ function DiscussionContent({
                       }}
                     />
                   )}
-                  <button
-                    type="button"
-                    className="text-button"
-                    disabled={postView === "duplicates"}
-                    onClick={() => changeTags([])}
-                  >
-                    Clear all
-                  </button>
                 </FilterSection>
               )}
               <p role="status" className="tag-limit">
@@ -3979,6 +3955,13 @@ function DiscussionContent({
                     toolControls.search,
                   ]}
             </div>
+            {activeFilterCount > 0 && (
+              <p id="post-filters-count" className="visually-hidden">
+                {activeFilterCount === 1
+                  ? "1 active filter"
+                  : `${activeFilterCount} active filters`}
+              </p>
+            )}
             <p id="post-search-help" className="visually-hidden">
               Search words, "quoted phrases", OR, or -excluded terms.
             </p>

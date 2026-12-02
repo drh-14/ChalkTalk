@@ -160,10 +160,17 @@ for (const viewport of [
     await expect(
       page.getByRole("separator", { name: "Resize filters" }),
     ).toHaveCount(0);
+    // The overlay lines up with the toolbar, Search through New post.
+    const left = search.x;
+    const right =
+      viewport.width <= 850 ? t.x + t.width : newPost.x + newPost.width;
+    if (right - left <= viewport.width - 32) {
+      expect(Math.abs(bounds.x - left)).toBeLessThanOrEqual(1);
+      expect(Math.abs(bounds.x + bounds.width - right)).toBeLessThanOrEqual(1);
+    }
+    await expect(dialog.getByRole("button", { name: /^Show/ })).toHaveCount(0);
+    await expect(dialog.getByRole("heading", { name: "Show" })).toBeVisible();
     await shot(page, `overlay-${viewport.width}-open`);
-    const show = dialog.getByRole("button", { name: /^Show/ });
-    if ((await show.getAttribute("aria-expanded")) === "false")
-      await show.click();
     await dialog.getByText("Notes", { exact: true }).click();
     await expect.poll(() => feeds).toBeGreaterThan(requests);
     await page.keyboard.press("Escape");
@@ -172,18 +179,10 @@ for (const viewport of [
     await expect(
       dialog.getByRole("radio", { name: "Notes", exact: true }),
     ).toBeChecked();
-    const folders = dialog.getByRole("button", { name: /^Folders/ });
-    if ((await folders.getAttribute("aria-expanded")) === "false")
-      await folders.click();
-    const body = page.locator(".filter-overlay-body");
-    expect(await body.evaluate((n) => n.scrollHeight > n.clientHeight)).toBe(
-      true,
-    );
-    await body.evaluate((n) => {
-      n.scrollTop = n.scrollHeight;
-    });
-    expect(await body.evaluate((n) => n.scrollTop)).toBeGreaterThan(0);
+    await expect(trigger.locator(".filter-count")).toHaveText("1");
+    await dialog.getByRole("button", { name: /^\d+ more folders$/ }).click();
     const lowerFolder = dialog.getByRole("checkbox", { name: "Week 20" });
+    await lowerFolder.scrollIntoViewIfNeeded();
     await expect(lowerFolder).toBeInViewport();
     await lowerFolder.check();
     await expect(lowerFolder).toBeChecked();
@@ -229,16 +228,11 @@ for (const width of [320, 390, 1280])
     await expect(
       dialog.getByRole("button", { name: "Close filters" }),
     ).toBeInViewport();
-    const show = dialog.getByRole("button", { name: /^Show/ });
-    if ((await show.getAttribute("aria-expanded")) === "false")
-      await show.click();
     await dialog.getByText("Notes", { exact: true }).click();
     await expect(
       dialog.getByRole("radio", { name: "Notes", exact: true }),
     ).toBeChecked();
-    const folders = dialog.getByRole("button", { name: /^Folders/ });
-    if ((await folders.getAttribute("aria-expanded")) === "false")
-      await folders.click();
+    await dialog.getByRole("button", { name: /^\d+ more folders$/ }).click();
     const body = dialog.locator(".filter-overlay-body");
     await body.evaluate((node) => {
       node.scrollTop = node.scrollHeight;
@@ -267,9 +261,6 @@ for (const width of [320, 390])
     const trigger = page.getByRole("button", { name: "Filters", exact: true });
     await trigger.click();
     const dialog = page.getByRole("dialog", { name: "Post filters" });
-    const folders = dialog.getByRole("button", { name: /^Folders/ });
-    if ((await folders.getAttribute("aria-expanded")) === "false")
-      await folders.click();
     await dialog.getByText("Manage folders").click();
     const name = dialog.getByRole("textbox", { name: "New folder name" });
     await name.focus();
@@ -468,4 +459,35 @@ for (const width of [320, 390])
     await input.press("Escape");
     await expect(toggle).toBeFocused();
     expect(await border()).toEqual(closed);
+  });
+
+for (const width of [320, 1280])
+  test(`sort segments keep labels inside with a search ${width}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await mockApi(page, "ta");
+    await page.goto(`${origin}/attachments-fixture.html?post=none&q=office`);
+    await page.getByRole("button", { name: "Filters", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Post filters" });
+    const segments = dialog
+      .getByRole("group", { name: "Sort by" })
+      .locator(".filter-choice");
+    // A search adds Best match, so four segments share the popup width.
+    await expect(segments).toHaveCount(4);
+    const overflow = await segments.evaluateAll((nodes) =>
+      nodes
+        .filter((node) => {
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const text = range.getBoundingClientRect();
+          const bounds = node.getBoundingClientRect();
+          return (
+            text.left < bounds.left - 0.5 || text.right > bounds.right + 0.5
+          );
+        })
+        .map((node) => node.textContent),
+    );
+    expect(overflow).toEqual([]);
+    await shot(page, `overlay-${width}-sort-with-search`);
   });

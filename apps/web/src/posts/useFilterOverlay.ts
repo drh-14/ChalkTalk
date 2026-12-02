@@ -25,13 +25,19 @@ export function useFilterOverlay(courseId: string, postId?: string) {
     const measure = () => {
       const anchor = trigger.current?.getBoundingClientRect();
       if (!anchor) return;
+      // Line the overlay up with the whole toolbar (Search through New post).
+      const toolbar =
+        trigger.current?.parentElement?.getBoundingClientRect() ?? anchor;
       const viewport = window.visualViewport;
       const left = viewport?.offsetLeft ?? 0;
       const top = viewport?.offsetTop ?? 0;
       const width = viewport?.width ?? window.innerWidth;
       const height = viewport?.height ?? window.innerHeight;
       const margin = 16;
-      const overlayWidth = Math.min(330, width - margin * 2);
+      const overlayWidth = Math.min(
+        Math.max(toolbar.width, anchor.width),
+        width - margin * 2,
+      );
       const below = Math.max(0, top + height - margin - anchor.bottom - 8);
       const above = Math.max(0, anchor.top - top - margin - 8);
       const cap = width <= 850 ? 540 : 590;
@@ -46,10 +52,7 @@ export function useFilterOverlay(courseId: string, postId?: string) {
         maxHeight,
         left: Math.max(
           left + margin,
-          Math.min(
-            anchor.right - overlayWidth,
-            left + width - margin - overlayWidth,
-          ),
+          Math.min(toolbar.left, left + width - margin - overlayWidth),
         ),
         top: Math.min(
           top + height - margin - maxHeight,
