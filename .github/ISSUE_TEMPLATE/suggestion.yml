@@ -4,17 +4,7 @@ body:
   - type: markdown
     attributes:
       value: |
-        ChalkTalk is maintained by an AI maintainer working from [VISION.md](../blob/main/VISION.md). It reads every issue, accepts or declines it with a reason, and builds accepted ones into pull requests. You can reply to argue your case. Do not include passwords, personal data, or security vulnerabilities here.
-  - type: dropdown
-    id: kind
-    attributes:
-      label: Kind
-      options:
-        - Bug
-        - Improvement
-        - New feature
-    validations:
-      required: true
+        ChalkTalk is maintained by an AI maintainer working from the [project vision](https://github.com/drh-14/ChalkTalk/blob/main/VISION.md). It reads every issue, accepts or declines it with a reason, and builds accepted ones into pull requests. You can reply to argue your case. Do not include passwords, personal data, or security vulnerabilities here.
   - type: textarea
     id: problem
     attributes:
