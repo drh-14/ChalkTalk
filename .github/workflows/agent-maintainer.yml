@@ -75,7 +75,9 @@ jobs:
                - issues labeled accepted, declined, or needs-info (open, or closed in the last 45
                  days) whose most recent comment is by someone other than you, posted after your
                  latest triage comment: the author is adding detail or appealing.
-               Use `gh issue list` and `gh issue view <n> --comments`.
+               Use `gh issue list`, and read each issue with
+               `gh issue view <n> --json number,title,body,author,labels,state,comments`. Never use
+               `--comments` alone: it prints only the comments and hides the issue description.
             3. Decide each one under VISION.md "How decisions are made":
                - accept: label `accepted` and leave it open.
                - decline: label `declined`, then close it with `gh issue close <n> --reason "not planned"`.
@@ -189,7 +191,8 @@ jobs:
             needed instead of making the change.
 
             If PULL REQUEST is empty, build ISSUE:
-            1. Read it with `gh issue view <n> --comments`, including your triage decision.
+            1. Read it with `gh issue view <n> --json title,body,labels,comments`, which includes
+               the description and your triage decision.
             2. Create branch `agent/issue-<n>` from main and make the smallest complete change,
                with tests written from the specification first (AGENTS.md "Change workflow").
             3. Verify: `npm run lint`, `npm run typecheck`, `npm run format:check`, and the focused
@@ -203,7 +206,7 @@ jobs:
             If PULL REQUEST is set, fix it:
             1. It must be on an `agent/` branch of this repository; otherwise stop.
             2. Read the latest review comment (marked `chalktalk-review`) with
-               `gh pr view <n> --comments`, and any failed CI logs with `gh pr checks <n>` and
+               `gh pr view <n> --json title,body,comments`, and any failed CI logs with `gh pr checks <n>` and
                `gh run view <run-id> --log-failed`.
             3. Check out the branch, address every point, re-run the checks above, amend into
                the single commit, and `git push --force-with-lease`. Update the description's
