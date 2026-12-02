@@ -57,6 +57,10 @@ To delete a post you can read, open its detail view and select **Delete post**. 
 - **Jackie Lee** — frontend, UI components, resources, notifications, responsive design
 - **Darren Hamilton** — project management, testing coordination, documentation, integration
 
+## Contributing and maintenance
+
+ChalkTalk is maintained by an AI maintainer working from its charter, [VISION.md](VISION.md). Suggest an improvement or report a bug in GitHub Issues: the maintainer agent accepts or declines it with a reason, and you can reply to argue your case. Accepted issues are built into tested pull requests. Anyone can also open a pull request; a reviewer agent reviews every one, and a deterministic merge gate merges those it approves when CI passes and no protected area changes. See the [AI maintainer guide](documentation/ai-maintainer.md).
+
 ## Documentation
 
 See the [architecture diagram](diagrams/architecture/architecture.svg), [design](documentation/design.md), [database reference](documentation/database.md), and [API reference](documentation/openapi.yaml). The [`documentation/api/`](documentation/api/) directory explains individual API areas.

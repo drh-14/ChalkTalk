@@ -1,0 +1,36 @@
+name: Suggestion or bug report
+description: Suggest an improvement or report a problem. The AI maintainer triages every issue against VISION.md.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ChalkTalk is maintained by an AI maintainer working from [VISION.md](../blob/main/VISION.md). It reads every issue, accepts or declines it with a reason, and builds accepted ones into pull requests. You can reply to argue your case. Do not include passwords, personal data, or security vulnerabilities here.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Bug
+        - Improvement
+        - New feature
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is the problem or need?
+      description: Who is affected (students, TAs, instructors, hosts), and what happens today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should happen instead?
+      description: Describe the expected behavior. Steps to reproduce help for bugs.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
+      description: Screenshots, device or browser, links to related issues.
