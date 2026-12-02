@@ -140,3 +140,21 @@ it("keeps the creation form when the API rejects the request", async () => {
   );
   expect(screen.getByLabelText("Title")).toBeTruthy();
 });
+
+it("explains what live sessions are, who can see them, and how to start one", async () => {
+  api([]);
+  panel();
+  await screen.findByRole("heading", { name: "No collaboration sessions yet" });
+  const intro = screen.getByText(/live code or whiteboard session/);
+  expect(intro.textContent).toMatch(/Only you and the people you invite/);
+  expect(intro.textContent).toMatch(/Choose Start live session/);
+  expect(screen.getByText(/Sessions you start or are invited to/)).toBeTruthy();
+});
+
+it("does not tell members of an archived course to start a session", async () => {
+  api([]);
+  panel(false);
+  await screen.findByRole("heading", { name: "No collaboration sessions yet" });
+  expect(screen.queryByText(/Choose Start live session/)).toBeNull();
+  expect(screen.getByText(/archived/)).toBeTruthy();
+});

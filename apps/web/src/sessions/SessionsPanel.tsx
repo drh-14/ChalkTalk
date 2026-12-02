@@ -107,7 +107,14 @@ export function CourseCollaboration({
       <div className="sessions-header">
         <div>
           <h2 id={headingId}>Collaboration</h2>
-          <p>Live code and whiteboard sessions shared with you.</p>
+          <p>
+            Start a live code or whiteboard session to work through a problem
+            with classmates in real time. Only you and the people you invite can
+            see a session, and this list shows only sessions you are part of.
+            {active
+              ? " Choose Start live session, then invite people from inside it."
+              : ""}
+          </p>
         </div>
         {active && !starting && (
           <button
@@ -217,8 +224,9 @@ export function CourseCollaboration({
         </ul>
       ) : (
         <EmptyState art="sessions" title="No collaboration sessions yet">
-          Start a live session to write code and sketch on a shared whiteboard
-          together in real time.
+          {active
+            ? "Sessions you start or are invited to will appear here. Choose Start live session to write code and sketch on a shared whiteboard together in real time."
+            : "Sessions you started or were invited to will appear here. This course is archived, so new sessions cannot be started."}
         </EmptyState>
       )}
       {cursor && (
