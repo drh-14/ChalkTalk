@@ -526,14 +526,14 @@ test("course Threads tab lists public topic boards and lets staff create one", a
   await expect(
     page.getByRole("heading", { name: "Find a project team" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Create thread" }).click();
-  await expect(page.getByRole("button", { name: "Create thread" })).toHaveClass(
+  await page.getByRole("button", { name: "New thread" }).click();
+  await expect(page.getByRole("button", { name: "New thread" })).toHaveClass(
     /button primary/,
   );
   await expect(page.getByRole("button", { name: "Cancel" })).toHaveClass(
     /button secondary/,
   );
-  await expect(page.getByRole("button", { name: "Create thread" })).toHaveCSS(
+  await expect(page.getByRole("button", { name: "New thread" })).toHaveCSS(
     "padding-left",
     "16px",
   );
@@ -553,13 +553,13 @@ test("board title accepts API-valid Unicode code-point lengths and rejects overl
   page,
 }) => {
   const fixture = await app(page, "ta");
-  await page.getByRole("button", { name: "Create thread" }).click();
+  await page.getByRole("button", { name: "New thread" }).click();
   const valid = "Team " + "😀".repeat(130);
   await page.getByLabel("Thread title").fill(valid);
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("heading", { name: valid })).toBeVisible();
   expect(fixture.writes).toContainEqual({ title: valid });
-  await page.getByRole("button", { name: "Create thread" }).click();
+  await page.getByRole("button", { name: "New thread" }).click();
   await page.getByLabel("Thread title").fill("x".repeat(201));
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText(
@@ -576,9 +576,10 @@ test("students can open a public board, start a conversation and reply without b
   page,
 }) => {
   const { writes } = await app(page);
-  await expect(page.getByRole("button", { name: "Create thread" })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("button", { name: "New thread" })).toHaveCount(0);
+  await expect(
+    page.getByText(/Open a thread to read it or start a conversation/),
+  ).toBeVisible();
   await page.getByRole("heading", { name: "Find a project team" }).click();
   await expect(
     page.getByRole("heading", { name: "Find a project team" }),
@@ -622,9 +623,7 @@ test("archived course keeps Threads readable but hides mutation controls", async
   await expect(
     page.getByText("This course is archived. Threads are read-only."),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create thread" })).toHaveCount(
-    0,
-  );
+  await expect(page.getByRole("button", { name: "New thread" })).toHaveCount(0);
   await expect(page.getByLabel("Start a conversation")).toHaveCount(0);
   await page.screenshot({
     path: resolve(evidence, "archived-read-only.png"),
@@ -1420,7 +1419,7 @@ test("board creation retries unchanged and rotates edited and new submissions", 
 }) => {
   await app(page, "ta");
   const keys = await trackThreadPosts(page, "/threads");
-  await page.getByRole("button", { name: "Create thread" }).click();
+  await page.getByRole("button", { name: "New thread" }).click();
   await page.getByLabel("Thread title").fill("First board");
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect(page.getByRole("alert")).toBeVisible();
@@ -1430,11 +1429,9 @@ test("board creation retries unchanged and rotates edited and new submissions", 
   await expect(page.getByRole("alert")).toBeVisible();
   expect(keys[1]).not.toBe(keys[0]);
   await page.getByRole("button", { name: "Create", exact: true }).click();
-  await expect(
-    page.getByRole("button", { name: "Create thread" }),
-  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "New thread" })).toBeVisible();
   expect(keys[2]).toBe(keys[1]);
-  await page.getByRole("button", { name: "Create thread" }).click();
+  await page.getByRole("button", { name: "New thread" }).click();
   await page.getByLabel("Thread title").fill("Second board");
   await page.getByRole("button", { name: "Create", exact: true }).click();
   await expect.poll(() => keys.length).toBe(4);
@@ -1510,7 +1507,7 @@ test("Threads action buttons use compact dimensions and retain focus", async ({
   page,
 }) => {
   await app(page, "ta");
-  const boardAction = page.getByRole("button", { name: "Create thread" });
+  const boardAction = page.getByRole("button", { name: "New thread" });
   await expect(boardAction).toBeVisible();
   const boardMetrics = await boardAction.evaluate((element) => ({
     minHeight:

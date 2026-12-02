@@ -55,7 +55,7 @@ test("staff creates a thread and two students exchange messages", async ({
   const classmate = await signIn(browser, people.classmate);
   const title = `Core thread ${people.ta.id.slice(0, 8)}`;
   await ta.page.goto(`${BASE}/courses/${courseId}/threads`);
-  await ta.page.getByRole("button", { name: "Create thread" }).click();
+  await ta.page.getByRole("button", { name: "New thread" }).click();
   await ta.page.getByRole("textbox", { name: "Thread title" }).fill(title);
   await ta.page.getByRole("button", { name: "Create", exact: true }).click();
   const board = ta.page.getByRole("link", { name: title });
