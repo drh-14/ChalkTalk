@@ -90,7 +90,7 @@ jobs:
             HEAD COMMIT: ${{ matrix.item.sha }}
 
             Your approval lets the pull request merge and deploy without a person, so review
-            carefully. The working tree is main; read the change with `gh pr view <n> --comments`
+            carefully. The working tree is main; read the change with `gh pr view <n> --json title,body,author,comments`
             and `gh pr diff <n>`, and read files on main for context. Read VISION.md and
             AGENTS.md first.
 
