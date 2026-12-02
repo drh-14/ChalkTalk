@@ -148,7 +148,9 @@ test("shows the course Collaboration tab, participant sessions, and a course-lev
   await expect(
     page.getByRole("button", { name: "Open Project group planning" }),
   ).toBeVisible();
-  await expect(page.getByText("Start live session")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Start live session" }),
+  ).toBeVisible();
   await page.screenshot({
     path: resolve(screenshots, "course-collaboration-list.png"),
     fullPage: true,
