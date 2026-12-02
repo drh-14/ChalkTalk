@@ -85,8 +85,18 @@ jobs:
                On an appeal, reconsider honestly. Change your decision only for a better argument
                grounded in VISION.md, not for insistence or popularity; if you reverse a decline,
                reopen the issue and swap the labels. Remove labels that no longer apply.
-            4. Post exactly one comment per issue you handle: a short, friendly decision with the
-               reason, citing the relevant VISION.md section, and how to appeal if you declined.
+            4. Post exactly one comment per issue you handle, written for the person who opened it,
+               in plain language:
+               - Start with the decision and a one- or two-sentence reason in your own words. Refer
+                 to "the project vision" and link it as
+                 https://github.com/${{ github.repository }}/blob/main/VISION.md; do not say
+                 "charter" or quote section names. Give only the reasons that genuinely apply.
+               - If accepted and there are real constraints the builder must respect (for example
+                 permissions or roles you found in the code), list them briefly; otherwise skip this.
+               - End with what happens next. Accepted: "I'll build this in the next monthly run,
+                 on the 1st; a maintainer can start it sooner." Declined: reply here with new reasons
+                 to have it reconsidered. Needs detail: answer the questions above. Escalated: a
+                 project founder will decide.
                End every comment with the line `<!-- chalktalk-triage -->`.
                Write the body to a file and use `gh issue comment <n> --body-file <file>`.
             Do not edit code, open pull requests, or touch issues outside these rules.
