@@ -1,0 +1,13 @@
+# Locked areas: the AI maintainer never merges changes to these paths, and a
+# founder must review them. Keep this list in step with LOCKED in
+# .github/agents/merge-gate.mjs.
+/.github/                     @drh-14 @khaihernlow @JackieLee-e @Nicholas-Smirnov
+/.claude/                     @drh-14 @khaihernlow @JackieLee-e @Nicholas-Smirnov
+/VISION.md                    @drh-14 @khaihernlow @JackieLee-e @Nicholas-Smirnov
+/AGENTS.md                    @drh-14 @khaihernlow @JackieLee-e @Nicholas-Smirnov
+/LICENSE                      @drh-14 @khaihernlow @JackieLee-e @Nicholas-Smirnov
+/deployment/                  @drh-14 @khaihernlow @JackieLee-e @Nicholas-Smirnov
+/database/migrations/         @drh-14 @khaihernlow @JackieLee-e @Nicholas-Smirnov
+/apps/api/src/auth/           @drh-14 @khaihernlow @JackieLee-e @Nicholas-Smirnov
+package.json                  @drh-14 @khaihernlow @JackieLee-e @Nicholas-Smirnov
+package-lock.json             @drh-14 @khaihernlow @JackieLee-e @Nicholas-Smirnov

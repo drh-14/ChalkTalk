@@ -14,6 +14,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  agent-merge-gate:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Verify the AI maintainer merge gate
+        run: node --test .github/agents/merge-gate.test.mjs
+
   production-ca-trust:
     runs-on: ubuntu-26.04
     timeout-minutes: 30
