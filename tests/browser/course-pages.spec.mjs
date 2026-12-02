@@ -192,10 +192,10 @@ for (const [size, viewport] of [
       ).toBeVisible();
       await expect(
         page.getByText(
-          "Open conversations for the whole course, updated live.",
+          /Threads are quick, open conversations with the whole class, separate from Q&A posts\./,
         ),
       ).toBeVisible();
-      const createThread = page.getByRole("button", { name: "Create thread" });
+      const createThread = page.getByRole("button", { name: "New thread" });
       await expect(createThread).toBeVisible();
       const threadsTitle = await page
         .getByRole("heading", { name: "Threads", exact: true })

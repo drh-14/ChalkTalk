@@ -647,7 +647,13 @@ export function CourseThreads(props: Props) {
             {conversationId ? "Conversation" : (board?.title ?? "Threads")}
           </h2>
           {!boardId && (
-            <p>Open conversations for the whole course, updated live.</p>
+            <p>
+              Threads are quick, open conversations with the whole class,
+              separate from Q&amp;A posts.{" "}
+              {staff && active
+                ? "Create a thread for a topic, then anyone can start a conversation in it."
+                : "Open a thread to read it or start a conversation."}
+            </p>
           )}
         </div>
         {!boardId && staff && active && (
@@ -660,7 +666,7 @@ export function CourseThreads(props: Props) {
               setMode("create");
             }}
           >
-            Create thread
+            New thread
           </button>
         )}
         <button type="button" className="button secondary" onClick={refreshNow}>
@@ -721,8 +727,10 @@ export function CourseThreads(props: Props) {
               Threads are open conversations for the whole course, like a class
               group chat that stays on topic.
               {staff && active
-                ? " Start the first one with Create thread."
-                : ""}
+                ? " Start the first one with New thread."
+                : active
+                  ? " Your instructor or TAs create threads. Once one exists, open it to start a conversation."
+                  : ""}
             </EmptyState>
           )}
           {boardCursor && (
