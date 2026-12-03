@@ -44,19 +44,6 @@ Core features include:
 
 ChalkTalk's goal is to turn a semester's discussion history into a searchable and reusable course knowledge base rather than a collection of disconnected posts.
 
-To manage your account, select your name in the signed-in top bar. Account settings lets you change your display name or password, manage each course's activity, announcement, and daily-digest emails, or delete your account after confirming with your current password. You can also change email choices in each course's settings. Deletion signs you out and leaves past contributions with your name removed. If you are a course's final instructor, assign another instructor before deleting your account.
-
-When starting a post, your one private course draft is automatically restored. Text and post settings autosave across sessions; queued files are not saved with the draft and must be reselected after a reload. See the [post drafts reference](documentation/api/posts.md#private-new-post-drafts) for save, conflict, and archived-course behavior.
-
-To delete a post you can read, open its detail view and select **Delete post**. The control is available to its author and current course TAs or instructors while the course is active, and asks for confirmation before deleting.
-
-## Team
-
-- **Nicholas Smirnov** — authentication, authorization, security, account management, permissions
-- **Khai Hern Low** — database design, semantic search, indexing, concurrency
-- **Jackie Lee** — frontend, UI components, resources, notifications, responsive design
-- **Darren Hamilton** — project management, testing coordination, documentation, integration
-
 ## Contributing and maintenance
 
 ChalkTalk is maintained by an AI maintainer working from its charter, [VISION.md](VISION.md). Suggest an improvement or report a bug in GitHub Issues: the maintainer agent accepts or declines it with a reason, and you can reply to argue your case. Accepted issues are built into tested pull requests. Anyone can also open a pull request; a reviewer agent reviews every one, and a deterministic merge gate merges those it approves when CI passes and no protected area changes. See the [AI maintainer guide](documentation/ai-maintainer.md).
@@ -65,4 +52,4 @@ ChalkTalk is maintained by an AI maintainer working from its charter, [VISION.md
 
 See the [architecture diagram](diagrams/architecture/architecture.svg), [design](documentation/design.md), [database reference](documentation/database.md), and [API reference](documentation/openapi.yaml). The [`documentation/api/`](documentation/api/) directory explains individual API areas.
 
-For configuration, startup, troubleshooting, and Piazza import, see the [local development guide](deployment/local/README.md). The [production deployment guide](deployment/production/README.md) covers how to deploy ChalkTalk on a virtual machine.
+For local configuration and startup, see the [local development guide](deployment/local/README.md). The [production deployment guide](deployment/production/README.md) covers how to deploy ChalkTalk on a virtual machine.
