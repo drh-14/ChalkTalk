@@ -1,0 +1,25 @@
+/* Mockup-only. No product stylesheet is changed. */
+.discussion-toolbar.mobile-tools {
+  grid-template-columns: minmax(0, 1fr) auto 44px;
+}
+.discussion-toolbar.mobile-tools > .create-post {
+  grid-column: 1;
+}
+.discussion-toolbar.mobile-tools > .filter-overlay-trigger {
+  grid-column: 2;
+}
+.discussion-toolbar.mobile-tools > .mobile-search-toggle {
+  grid-column: 3;
+}
+/* Long archived label must not clip at 320px with a count badge. */
+.discussion-toolbar.mobile-tools > .create-post {
+  height: auto;
+  min-height: 44px;
+  white-space: normal;
+}
+.discussion-toolbar.mobile-tools > .create-post > svg {
+  flex-shrink: 0;
+}
+.discussion-toolbar.mobile-tools > .create-post > span {
+  min-width: 0;
+}
