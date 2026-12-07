@@ -3949,9 +3949,9 @@ function DiscussionContent({
                     toolControls.create,
                   ]
                 : [
-                    toolControls.toggle,
                     toolControls.create,
                     toolControls.filters,
+                    toolControls.toggle,
                     toolControls.search,
                   ]}
             </div>

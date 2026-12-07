@@ -141,7 +141,6 @@ for (const viewport of [
       page.getByRole("button", { name: /^(?:Create post|New post)$/ }),
     );
     const t = await box(trigger);
-    expect(t.x).toBeGreaterThanOrEqual(search.x + search.width);
     expect(Math.abs(t.y - search.y)).toBeLessThan(2);
     expect(Math.abs(t.y - newPost.y)).toBeLessThan(2);
     if (viewport.width > 850) {
@@ -149,8 +148,8 @@ for (const viewport of [
       expect(newPost.x).toBeGreaterThanOrEqual(t.x + t.width);
     }
     if (viewport.width <= 850) {
-      expect(newPost.x).toBeGreaterThanOrEqual(search.x + search.width);
       expect(t.x).toBeGreaterThanOrEqual(newPost.x + newPost.width);
+      expect(search.x).toBeGreaterThanOrEqual(t.x + t.width);
     }
     const bounds = await box(dialog);
     expect(bounds.x).toBeGreaterThanOrEqual(15);
@@ -160,10 +159,12 @@ for (const viewport of [
     await expect(
       page.getByRole("separator", { name: "Resize filters" }),
     ).toHaveCount(0);
-    // The overlay lines up with the toolbar, Search through New post.
-    const left = search.x;
+    // The overlay lines up with the full toolbar in either responsive order.
+    const left = viewport.width <= 850 ? newPost.x : search.x;
     const right =
-      viewport.width <= 850 ? t.x + t.width : newPost.x + newPost.width;
+      viewport.width <= 850
+        ? search.x + search.width
+        : newPost.x + newPost.width;
     if (right - left <= viewport.width - 32) {
       expect(Math.abs(bounds.x - left)).toBeLessThanOrEqual(1);
       expect(Math.abs(bounds.x + bounds.width - right)).toBeLessThanOrEqual(1);

@@ -991,12 +991,46 @@ On desktop, a Filters button immediately right of the full Search field SHALL op
 
 ### Requirement: Mobile discussion tools share a compact toolbar
 
-At 850px or narrower, Search and New post SHALL be icon buttons with accessible names and touch-friendly targets, sharing one row with the text Filters button in that order. Activating Search SHALL reveal and focus a search field below the toolbar without changing existing query/filter semantics. Escape SHALL close the field and return focus to Search; closing and reopening SHALL retain its query. The existing slash shortcut SHALL reveal and focus mobile search. Desktop SHALL retain a full search field with Filters immediately to its right and New post on the same row, with no button wrapping or horizontal overflow. Desktop New post SHALL be a 44px plus icon button with accessible name New post, preserving composer, disabled and archived saved-draft behavior. Mobile Search SHALL show a green border if and only if its input is open/aria-expanded true, even with an empty query. Outside pointer dismissal SHALL hide the input and remove this border without clearing the query or stealing outside-target focus. Interactions inside the input region including Clear SHALL NOT dismiss it. No yellow active treatment SHALL be used. Breakpoint changes SHALL NOT strand focus in hidden controls.
+At 850px or narrower, the discussion toolbar SHALL show the existing labelled New post button, the text Filters button with its existing active-filter count, and the icon-only Search button in that left-to-right order, with Search immediately to the right of Filters. DOM and sequential keyboard order SHALL match this visual order. New post SHALL take the remaining first-column width. All three controls SHALL remain on one row and each SHALL have a target at least 44 CSS pixels wide and high, with no overlap or horizontal page overflow. The archived action SHALL retain its visible View saved draft wording and plus icon; where necessary its text SHALL wrap within its button and the toolbar row SHALL grow instead of clipping text/icon or shrinking targets.
+
+Activating Search SHALL reveal and focus a labelled full-width search field below the controls without changing existing query/filter semantics. Escape SHALL close the field and return focus to Search; closing and reopening SHALL retain its query. The slash shortcut SHALL reveal and focus mobile search. Search SHALL show its existing green border if and only if its input is open/aria-expanded true, even with an empty query. Outside pointer dismissal SHALL hide the input and remove this border without clearing the query or stealing outside-target focus. Input-region interactions including Clear SHALL NOT dismiss it. No yellow active treatment SHALL be used. Breakpoint changes SHALL NOT strand focus in hidden controls, including input and Clear focus.
+
+Filters SHALL retain its active-count accessibility description, existing nonmodal Post filters dialog, focus/close behavior and viewport-bounded toolbar-aligned positioning. Composer, archived saved-draft access and deleting/loading disablement SHALL remain unchanged. At 851px or wider, desktop SHALL retain the full search field, Filters immediately to its right and the 44px icon-only New post button on the same row, in that DOM and visual order, without wrapping or horizontal overflow; desktop geometry and styling SHALL remain unchanged.
+
+#### Scenario: A member traverses the mobile toolbar
+
+- **WHEN** a member opens Discussion at 320, 390 or 850 CSS pixels and tabs through the controls
+- **THEN** New post, Filters and Search appear and receive focus in that order on one row, each target is at least 44px in both dimensions, and the document does not overflow horizontally
+
+#### Scenario: Archived label and active count fit on a narrow phone
+
+- **WHEN** an archived course at 320px shows View saved draft and an active-filter count
+- **THEN** the existing wording, plus icon, count and Search stay visible without overlap or clipping, the archived label may wrap within a taller first-row button, and every target remains at least 44px
+
+#### Scenario: A member expands and closes mobile search
+
+- **WHEN** a member activates Search, enters a query, closes with Escape and reopens
+- **THEN** a labelled full-width field below the controls receives focus, Escape returns focus to Search, and reopening retains the query
+
+#### Scenario: Search state and keyboard access remain intact
+
+- **WHEN** a member uses slash, Clear, outside-pointer dismissal or crosses the 850/851 breakpoint while input or Clear is focused
+- **THEN** slash reveals/focuses search, Clear does not close it, outside dismissal retains query without stealing focus, the green border follows expanded state, and focus is not stranded in a hidden control
+
+#### Scenario: Filters retains its current interaction
+
+- **WHEN** a member opens Filters after the reordered toolbar is displayed and closes it with Escape or Close
+- **THEN** the existing nonmodal viewport-bounded Post filters dialog opens with focus inside, current filtering/count behavior is retained, and dismissal returns focus to Filters
+
+#### Scenario: Desktop remains unchanged
+
+- **WHEN** a member opens Discussion at 851px or wider
+- **THEN** the full search field, Filters and icon-only 44px New post retain their current DOM order, appearance, geometry and behavior on one row without overflow, including existing archived saved-draft access and disablement
 
 #### Scenario: A member searches on a phone
 
 - **WHEN** a member opens Discussion at 320px or 390px and activates the Search icon
-- **THEN** Search, New post and Filters remain on one row, a labelled search field opens below that row and receives focus, and existing searching/filtering behavior remains available
+- **THEN** New post, Filters and Search remain on one row, a labelled search field opens below that row and receives focus, and existing searching/filtering behavior remains available
 
 #### Scenario: A member closes mobile search
 

@@ -7654,3 +7654,58 @@ it("expands mobile search below its icon toolbar and retains query and focus", a
   await user.keyboard("/");
   expect(document.activeElement).toBe(input);
 });
+
+it.each(["active", "archived"] as const)(
+  "keeps %s mobile toolbar DOM and keyboard order aligned after resizing",
+  async (status) => {
+    const resize = mockDesktopViewport(false);
+    stubFetch(vi.fn(async () => page([])));
+    const user = userEvent.setup();
+    const view = render(
+      <Discussion
+        courseId={course.id}
+        course={{ ...course, status }}
+        csrfToken="csrf"
+        onNavigate={vi.fn()}
+      />,
+    );
+    const label = status === "archived" ? "View saved draft" : "New post";
+    const toolbar = view.container.querySelector(".discussion-toolbar")!;
+    const mobileOrder = () =>
+      Array.from(toolbar.querySelectorAll(":scope > button")).map(
+        (button) => button.getAttribute("aria-label") ?? button.textContent,
+      );
+    expect(mobileOrder()).toEqual([label, "Filters", "Search posts"]);
+    screen.getByRole("button", { name: label }).focus();
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Filters" }),
+    );
+    await user.tab();
+    const toggle = screen.getByRole("button", { name: "Search posts" });
+    expect(document.activeElement).toBe(toggle);
+    await user.keyboard("{Enter}");
+    const input = screen.getByRole("searchbox", { name: "Search posts" });
+    expect(document.activeElement).toBe(input);
+    await user.type(input, "optics");
+    const clear = screen.getByRole("button", { name: "Clear search" });
+    clear.focus();
+    resize(true);
+    expect(document.activeElement).toBe(clear);
+    expect(Array.from(toolbar.children)).toEqual([
+      screen.getByRole("search"),
+      screen.getByRole("button", { name: "Filters" }),
+      screen.getByRole("button", { name: label }),
+    ]);
+    resize(false);
+    expect(mobileOrder()).toEqual([label, "Filters", "Search posts"]);
+    expect(document.activeElement).toBe(clear);
+    await user.keyboard("{Escape}");
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Search posts" }),
+    );
+    await user.keyboard("/");
+    expect(document.activeElement).toBe(input);
+    expect(input).toHaveProperty("value", "optics");
+  },
+);

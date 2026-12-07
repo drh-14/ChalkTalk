@@ -5943,19 +5943,19 @@ main input[type="file"]:hover::file-selector-button {
   display: none;
 }
 .discussion-toolbar.mobile-tools {
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto 44px;
 }
 .mobile-tools > .mobile-search-toggle {
   grid-row: 1;
-  grid-column: 1;
+  grid-column: 3;
 }
 .mobile-tools > .create-post {
   grid-row: 1;
-  grid-column: 2;
+  grid-column: 1;
 }
 .mobile-tools > .filter-overlay-trigger {
   grid-row: 1;
-  grid-column: 3;
+  grid-column: 2;
   justify-self: start;
 }
 .mobile-tools > .search-field {
@@ -6117,10 +6117,6 @@ main input[type="file"]:hover::file-selector-button {
   }
 }
 
-.discussion-toolbar.mobile-tools > .filter-overlay-trigger {
-  grid-column: 3;
-}
-
 .discussion-toolbar > .create-post {
   width: 44px;
   height: 44px;
@@ -6131,10 +6127,18 @@ main input[type="file"]:hover::file-selector-button {
   justify-content: center;
 }
 .discussion-toolbar.mobile-tools > .create-post {
+  height: auto;
+  white-space: normal;
   gap: 0.45rem;
   justify-self: stretch;
   padding-inline: 0.75rem;
   width: auto;
+}
+.discussion-toolbar.mobile-tools > .create-post > svg {
+  flex-shrink: 0;
+}
+.discussion-toolbar.mobile-tools > .create-post > span {
+  min-width: 0;
 }
 .mobile-search-toggle {
   border: 1px solid transparent;
