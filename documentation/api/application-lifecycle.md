@@ -30,6 +30,26 @@ no-store`. An exact configured Origin retains credentialed CORS; no wildcard.
 New WebSocket upgrades receive HTTP 503 with Retry-After and connection closure.
 Pending authorization cannot register a socket after cutoff.
 
+## Client input errors are not fatal
+
+Before business processing, the JSON parser rejects bodies over 128 KiB with
+`413 payload_too_large`, unsupported Content-Encoding or JSON charset with
+`415 unsupported_media_type`, and malformed JSON, compressed content, or request
+framing with `400 invalid_request`. This includes malformed gzip, deflate, Brotli
+and runtime-supported Zstandard bodies; a codec absent from the runtime is
+unsupported and returns 415 instead. These responses use the normal Error envelope
+(`code`, generic `message`, `requestId`, empty `details`) and do not echo input or
+parser exception details. Parsing still precedes route Origin/authentication
+checks. Cookie decoding rejects malformed percent escapes with `400 invalid_request`
+after the route's applicable Origin check; it does not bypass that check or
+convert missing/invalid credentials into success.
+
+These recognized client failures do not trigger drain: a running API remains
+ready and serves subsequent requests. Unexpected parser/programming failures and
+unexpected or ambiguous unsafe-operation failures retain fatal handling; a
+service exception is not a client error merely because it carries parser-like
+`type` or HTTP status fields. Lifecycle cutoff continues to precede parsing.
+
 ## Settlement and deadline
 
 The default is one absolute monotonic **120000 ms** budget, shared by all phases,

@@ -175,6 +175,7 @@ function page<T extends { createdAt: string; id: string }>(
   limit: number,
   filter: string | undefined,
   scope: string,
+  cursorTimestamps: string[],
 ): Page<T> {
   const data = rows.slice(0, limit);
   const tail = data.at(-1);
@@ -184,7 +185,12 @@ function page<T extends { createdAt: string; id: string }>(
       hasMore: rows.length > limit,
       nextCursor:
         rows.length > limit && tail
-          ? encodeCursor(tail.createdAt, tail.id, filter, scope)
+          ? encodeCursor(
+              cursorTimestamps[data.length - 1]!,
+              tail.id,
+              filter,
+              scope,
+            )
           : null,
     },
   };
@@ -357,8 +363,10 @@ export class CourseService {
   ): Promise<Page<Course>> {
     const scope = `user-courses:${userId}`;
     const cursor = decodeCursor(cursorValue, status, scope);
-    const result = await this.pool.query<CourseRow>(
-      "SELECT c.id,c.organization_id,c.name,c.status,c.join_code,c.allow_anonymous_posting,c.allow_private_posting,c.allow_followup_resolution,c.created_at,c.updated_at,c.version FROM courses c JOIN course_memberships m ON m.course_id=c.id WHERE m.user_id=$1 AND ($2::text IS NULL OR c.status=$2) AND ($3::timestamptz IS NULL OR (c.created_at,c.id) < ($3::timestamptz,$4::uuid)) ORDER BY c.created_at DESC,c.id DESC LIMIT $5",
+    const result = await this.pool.query<
+      CourseRow & { cursor_timestamp: string }
+    >(
+      `SELECT c.id,c.organization_id,c.name,c.status,c.join_code,c.allow_anonymous_posting,c.allow_private_posting,c.allow_followup_resolution,c.created_at,c.updated_at,c.version,to_char(c.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_timestamp FROM courses c JOIN course_memberships m ON m.course_id=c.id WHERE m.user_id=$1 AND ($2::text IS NULL OR c.status=$2) AND ($3::timestamptz IS NULL OR (c.created_at,c.id) < ($3::timestamptz,$4::uuid)) ORDER BY c.created_at DESC,c.id DESC LIMIT $5`,
       [
         userId,
         status ?? null,
@@ -372,6 +380,7 @@ export class CourseService {
       limit,
       status,
       scope,
+      result.rows.map((row) => row.cursor_timestamp),
     );
   }
   async listOrganization(
@@ -407,8 +416,10 @@ export class CourseService {
     );
     if (!allowed.rowCount)
       throw new AuthError(404, "not_found", "Organization is not found");
-    const result = await this.pool.query<CourseRow>(
-      "SELECT id,organization_id,name,status,join_code,allow_anonymous_posting,allow_private_posting,allow_followup_resolution,created_at,updated_at,version FROM courses WHERE organization_id=$1 AND ($2::text IS NULL OR status=$2) AND ($3::timestamptz IS NULL OR (created_at,id)<($3::timestamptz,$4::uuid)) ORDER BY created_at DESC,id DESC LIMIT $5",
+    const result = await this.pool.query<
+      CourseRow & { cursor_timestamp: string }
+    >(
+      `SELECT id,organization_id,name,status,join_code,allow_anonymous_posting,allow_private_posting,allow_followup_resolution,created_at,updated_at,version,to_char(created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_timestamp FROM courses WHERE organization_id=$1 AND ($2::text IS NULL OR status=$2) AND ($3::timestamptz IS NULL OR (created_at,id)<($3::timestamptz,$4::uuid)) ORDER BY created_at DESC,id DESC LIMIT $5`,
       [
         organizationId,
         status ?? null,
@@ -422,6 +433,7 @@ export class CourseService {
       limit,
       status,
       scope,
+      result.rows.map((row) => row.cursor_timestamp),
     );
   }
   async get(courseId: string, userId: string): Promise<Course> {
@@ -684,8 +696,10 @@ export class CourseService {
     const scope = `course-members:${courseId}`;
     const cursor = decodeCursor(cursorValue, role, scope);
     await this.get(courseId, userId);
-    const rows = await this.pool.query<MemberRow>(
-      "SELECT m.course_id,m.user_id,u.display_name,m.role,m.created_at,m.updated_at,m.version FROM course_memberships m JOIN users u ON u.id=m.user_id WHERE m.course_id=$1 AND ($2::text IS NULL OR m.role=$2) AND ($3::timestamptz IS NULL OR (m.created_at,m.user_id)<($3::timestamptz,$4::uuid)) ORDER BY m.created_at DESC,m.user_id DESC LIMIT $5",
+    const rows = await this.pool.query<
+      MemberRow & { cursor_timestamp: string }
+    >(
+      `SELECT m.course_id,m.user_id,u.display_name,m.role,m.created_at,m.updated_at,m.version,to_char(m.created_at AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US"Z"') AS cursor_timestamp FROM course_memberships m JOIN users u ON u.id=m.user_id WHERE m.course_id=$1 AND ($2::text IS NULL OR m.role=$2) AND ($3::timestamptz IS NULL OR (m.created_at,m.user_id)<($3::timestamptz,$4::uuid)) ORDER BY m.created_at DESC,m.user_id DESC LIMIT $5`,
       [
         courseId,
         role ?? null,
@@ -702,12 +716,7 @@ export class CourseService {
         hasMore: rows.rows.length > limit,
         nextCursor:
           rows.rows.length > limit && tail
-            ? encodeCursor(
-                tail.created_at.toISOString(),
-                tail.user_id,
-                role,
-                scope,
-              )
+            ? encodeCursor(tail.cursor_timestamp, tail.user_id, role, scope)
             : null,
       },
     };

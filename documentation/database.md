@@ -44,6 +44,10 @@ Local bundled startup additionally uses `semantic_schema_migrations` (`version` 
 - `consumed_by_user_id`: `uuid_v7`, nullable; foreign key to `users.id`.
 - `created_at`: `timestamptz`.
 
+Verification token changes and keyed `202` idempotency records commit before
+the external delivery attempt. Delivery failure does not roll back these records.
+See the [authentication API reference](api/auth.md) for client-visible behavior.
+
 ### `password_reset_tokens`
 
 - `id`: `uuid_v7`; primary key.
@@ -73,12 +77,16 @@ Local bundled startup additionally uses `semantic_schema_migrations` (`version` 
 
 ### `rate_limit_buckets`
 
-- `action`: `varchar(100)`; rate-limited operation.
-- `subject_hash`: `bytea`; hashed identity being limited.
-- `window_start`: `timestamptz`; start of the rate-limit window.
-- `(action, subject_hash, window_start)`: composite primary key.
-- `request_count`: `integer`.
-- `expires_at`: `timestamptz`.
+- `bucket_key`: `text`; primary key combining the rate-limited operation, hashed subject, and window start.
+- `window_started_at`: `timestamptz`; start of the rate-limit window.
+- `request_count`: `integer`; nonnegative attempt count.
+- `updated_at`: `timestamptz`.
+
+New signup admissions commit in autocommit mode before password hashing and the
+account-creation transaction, so creation rollback does not undo rate counts.
+Keyed signup holds a per-key session advisory lock on the same connection across
+replay lookup, admission and atomic creation/result persistence. Cleanup confirms
+unlock before returning the connection, or discards an uncertain connection.
 
 ## Background work
 
