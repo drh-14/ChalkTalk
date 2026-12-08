@@ -1,142 +1,282 @@
-# Single-VM ChalkTalk deployment with Supabase
+# Production deployment runbook
 
-This is a **runnable starting point**, not a production-readiness guarantee. It runs the frontend, Express API, Hocuspocus collaboration service, and worker as four separate production images on one Linux VM. Supabase hosts PostgreSQL and S3-compatible file storage; Resend sends mail via HTTPS. For the independently configured local stack, see the [local development guide](../local/README.md).
+Use this guide to configure and deploy ChalkTalk on the prepared production VM.
+It is a **runnable starting point, not a production-readiness guarantee**. For
+service architecture and development setup, use the [local guide](../local/README.md)
+and [application design](../../documentation/design.md). Production uses Supabase
+PostgreSQL/private Storage and Resend; local connection settings are not interchangeable.
+
+## Workflows and release controls
+
+| Workflow                                                                 | Trigger and guards                                                                                                                     | Responsibility                                                                                                                                                                                                  |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [CI](../../.github/workflows/ci.yml)                                     | Pull requests, pushes to `main`, or manual `workflow_dispatch`.                                                                        | Tests and validation. Only a successful **push** run on `main` can trigger deployment; manually dispatching CI is not a deploy command.                                                                         |
+| [Bootstrap production VM](../../.github/workflows/vm-bootstrap.yml)      | Manual `workflow_dispatch`, `main` only, GitHub `production` environment.                                                              | Prepares an already-provisioned VM and renders private env files; does **not** clone the app, migrate, build images, or start Compose. See the [bootstrap runbook](ansible/README.md).                          |
+| [Deploy production](../../.github/workflows/deploy-production.yml)       | Completed CI from a successful same-repository `push` to `main`; SHA must still be current `main`. No manual dispatch.                 | Builds and stages that exact release, checks providers and external HTTPS, then records success.                                                                                                                |
+| [Check VM maintenance](../../.github/workflows/vm-maintenance-check.yml) | Daily at `06:17 UTC` or manual dispatch; `main` only and repository variable `PRODUCTION_VM_MAINTENANCE_CHECK_ENABLED` exactly `true`. | Read-only SSH maintenance assessment. Disabled when the variable is absent or otherwise set. Enable only after separately authorized rollout and notification checks; see [maintenance](maintenance/README.md). |
+| [Verify VM bootstrap](../../.github/workflows/vm-bootstrap-verify.yml)   | Pull requests matching its configured bootstrap/maintenance/deploy paths.                                                              | Secret-free offline and disposable-system validation, not production bootstrap.                                                                                                                                 |
+
+Bootstrap, deployment, and enabled maintenance checks share GitHub concurrency group
+`chalktalk-production-vm` without cancelling an active run. The host lock is
+`/srv/chalktalk/shared/deploy.lock`. Deployment waits at most 600 seconds for it;
+this bounds lock waiting, not deployment duration. A persistent `deployment.hold`
+blocks new `stage` work but permits already-staged `finish` bookkeeping. Bootstrap
+and APT coordination have additional holds; follow the [maintenance runbook](maintenance/README.md)
+rather than deleting a lock or clearing a hold to force progress. These controls
+are **not** a VM/Supabase replacement activation fence or shared replacement guard.
 
 ## Topology and images
 
-| Container       | Dockerfile                                       | Role                                                                                                       |
-| --------------- | ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- |
-| `web`           | `deployment/production/Dockerfile.frontend`      | Builds Vite assets and serves them through Caddy; publishes the only public ports, TCP 80/443 and UDP 443. |
-| `api`           | `deployment/production/Dockerfile.api`           | Express API, Threads WebSockets, and authorized file access; includes PDF validation and OCR tools.        |
-| `collaboration` | `deployment/production/Dockerfile.collaboration` | Hocuspocus live-session WebSockets.                                                                        |
-| `worker`        | `deployment/production/Dockerfile.worker`        | Durable jobs, digests, notifications, resource text extraction/OCR, and file cleanup.                      |
-| `migrate`       | Reuses the API image                             | One-shot SQL schema migrations; must finish before app processes start.                                    |
-
-Caddy serves the SPA and proxies `/api/*` to Express and `/collaboration` to Hocuspocus, so browser cookies and WebSockets use the same HTTPS origin. API, worker, collaboration, and migration have outbound access to Supabase and Resend; none publishes a host port. The frontend image receives only `DOMAIN`, never database or S3 credentials. Prometheus, Loki, Alloy, and both Node Exporters stay on the internal Compose network; Grafana publishes only `127.0.0.1:3001` for SSH forwarding.
+The [production Compose model](compose.yml) defines four app images and a one-shot
+migration using the API image. Caddy is the only public gateway: `/api/*` goes to
+Express and `/collaboration` to Hocuspocus on the same HTTPS origin. Preserve this
+boundary and the private monitoring bindings described below; use the linked
+architecture/local guides for service internals.
 
 ## Prepare managed services
 
-1. Create a **fresh** Supabase project. This guide does not copy existing PostgreSQL rows or SeaweedFS objects. ChalkTalk's normal schema migrations will create its application tables.
-2. **Before running any ChalkTalk migration, disable the Supabase Data API in the project dashboard** as described in [Supabase's API security guide](https://supabase.com/docs/guides/api/securing-your-api). ChalkTalk creates application tables in `public` and does not use Supabase Data API authorization; leaving that API enabled could expose course data outside ChalkTalk. This is a manual, security-critical prerequisite: the Compose stack cannot verify the dashboard setting. Do not start the stack until you have confirmed it is disabled.
-3. Create a **private** Supabase Storage bucket. Enable its S3 protocol and generate a server-side S3 access key pair. Obtain endpoint, region, and bucket name from the Supabase dashboard. The S3 keys bypass Storage RLS; keep them on the VM only and let ChalkTalk's API enforce course/file access. Do not make the bucket public.
-4. Obtain a PostgreSQL connection URL from **Supabase > Connect**. Use the IPv4 session pooler `aws-<index>-<region>.pooler.supabase.com:5432` with username `<role>.<project-ref>`; a direct `db.<20-character-project-ref>.supabase.co:5432` connection also works if the VM has IPv6. Do not use transaction pooling on port 6543: migrations use a session-level advisory lock. The URL must have exactly one `sslmode=verify-full` query parameter; weaker or missing modes fail production startup. The API, worker, and collaboration images bundle the public Supabase Root 2021 CA for Node TLS trust, and migrations reuse the API image. Hostname verification remains enabled. Verify connectivity from the VM before starting.
-5. **Do not pre-enable `pg_trgm` in the Supabase Dashboard**: ChalkTalk's existing migration installs it into `public`, and fuzzy-search SQL calls `public.strict_word_similarity`. Supabase recommends an `extensions` schema and may show an advisor warning for this accepted project-specific choice. Verify it after migrations with `SELECT extnamespace::regnamespace FROM pg_extension WHERE extname='pg_trgm';` (expect `public`) and run a fuzzy-search smoke test. If it is already enabled elsewhere, stop and resolve that mismatch before deploying.
-6. Configure a verified sending domain and sending-only Resend key. The deployment does not use SMTP or Mailpit.
+Complete these account settings **before bootstrap/deployment**:
 
-## Prepare a pinned release
-
-Automatic deployment now prepares private lifecycle mounts and supplies inspected,
-immutable per-role image identities before container creation. Do not substitute
-sample identity values or use the old Compose-build procedure. See
-[lifecycle host integration](LIFECYCLE.md) for the preparation and verification
-contract. Bootstrap is unchanged.
-
-After the VM bootstrap and production environment are prepared, a successful
-`main` push CI run automatically starts the [production deploy
-workflow](../../.github/workflows/deploy-production.yml). It accepts only the
-repository's current `main` SHA, checks that SHA again before changing the VM,
-and checks it out detached under `/srv/chalktalk/releases/<sha>`. Bootstrap and
-deploy share a GitHub Actions concurrency group; the VM also uses
-`/srv/chalktalk/shared/deploy.lock`. Production secrets stay in the bootstrap-
-managed `/srv/chalktalk/shared/production.env` file, which Compose uses as both
-its interpolation `--env-file` and service `COMPOSE_ENV_FILE`. Do not put a
-secret `.env` inside a release checkout.
-
-Before deploying these images, update the existing GitHub `production`
-environment's `DATABASE_URL` secret to use `sslmode=verify-full` and rerun
-bootstrap to refresh `/srv/chalktalk/shared/production.env`. An old
-`sslmode=require` value will fail production startup.
-
-Set the independent `METRICS_TOKEN` and `GRAFANA_ADMIN_PASSWORD` secrets in the GitHub `production` environment and **rerun the manual VM bootstrap after its secret-plumbing PR merges, before deploying this dashboard release**. Bootstrap renders the token into `/srv/chalktalk/shared/production.env` and the password into the separate mode-`0600` `/srv/chalktalk/shared/grafana.env`. Only Grafana loads the latter file. Production Compose fails rather than starting with missing values. Do not print either file or paste either secret into a workflow log.
-
-The deploy builds all four images directly from the pinned release, then starts
-Compose without implicit builds or pulls and forces service recreation even if
-images and configuration have not changed. It verifies the actual release image
-and lifecycle identity of each writer before smoke or success markers. It also
-verifies the migration exit status, API health,
-worker/collaboration and monitoring process state, migration ledger, a temporary private
-Supabase Storage object write/read/delete, and one
-Resend-accepted synthetic email to `chalktalk602@gmail.com`. The runner then
-checks public HTTPS web and `/api/health`; only afterward does the VM write
-`/srv/chalktalk/shared/deployed.sha`. A repeated successful SHA skips provider
-smoke, including mail. An interrupted first run may retry the same Resend
-idempotency key for up to 24 hours; beyond that, a duplicate test mail is
-possible. The Storage object is deleted even on read failure; a cleanup failure
-fails deployment.
-
-If build, migration, startup, provider smoke, or public HTTPS fails, the workflow
-stops without marking the SHA successful. It retains old release checkouts but
-does **not** automatically restore containers or roll back the database; inspect
-Compose logs and migration state before manually recovering. The workflow
-requires the separate VM bootstrap to finish successfully and a valid production
-environment. Live VM/Supabase/Resend verification remains pending until
-bootstrap succeeds; local tests cannot substitute for that check.
-
-Manual recovery of an older pinned release is currently unavailable and has not
-been validated. The following preparation applies to a manually pinned release,
-but **direct Compose startup is not a supported recovery shortcut**: it requires the same
-image inspection, lifecycle storage preparation, and identity context as
-automatic deployment. The automatic `deploy.sh stage` and `finish` path accepts
-only the current `main` SHA. Do not use the former Compose-build commands for an
-older release; arrange a reviewed recovery procedure that preserves the
-[lifecycle host integration contract](LIFECYCLE.md).
-
-1. Point your domain's A/AAAA records at the VM. Allow inbound TCP 80/443 and UDP 443; allow outbound HTTPS, DNS, and PostgreSQL to Supabase. Do **not** publish API, Hocuspocus, or database ports.
-2. Clone this repository on the VM and check out an **explicit tested commit SHA**, not a moving branch: `git fetch origin && git checkout --detach <commit-sha>`. Record that SHA for rollback.
-3. On a bootstrapped VM, use `/srv/chalktalk/shared/production.env` and the separate `/srv/chalktalk/shared/grafana.env`, not secret files in the release checkout. Confirm bootstrap has populated both from the production environment settings, following the prerequisite above. `DOMAIN` has no scheme or trailing slash; the Supabase connection values must match its dashboard, with reserved password characters URL-encoded. For a standalone manual installation without bootstrap, prepare an owner-only environment file outside the checkout from [`.env.example`](.env.example), including independent `AUTH_TOKEN_SECRET` and `METRICS_TOKEN` values (for example, generate each with `openssl rand -hex 32`). Prepare a second owner-only file from [`grafana.env.example`](grafana.env.example) containing only `GRAFANA_ADMIN_PASSWORD`, also randomly generated. A reviewed manual procedure must export the first path as `COMPOSE_ENV_FILE` and the second as `GRAFANA_ENV_FILE` before Compose use.
-4. Confirm Docker Engine is version 28 or newer with `docker version --format '{{.Server.Version}}'` before any manual startup; older releases can expose loopback-published ports to hosts on the same network. Prepare and verify lifecycle identity as described above before using the release's runtime Compose model.
-
-`migrate` must exit with code 0. API, worker, and collaboration wait for it; Caddy waits for API health. First certificate issuance requires working public DNS and ports 80/443. The frontend is a static build; there is no Vite server, mock seed, or source bind mount.
+1. Create a **fresh** Supabase project. Deployment does not copy existing PostgreSQL
+   rows or SeaweedFS objects; ChalkTalk migrations create the application tables.
+2. **Disable the Supabase Data API before any ChalkTalk migration.** ChalkTalk
+   creates tables in `public` and does not use Data API authorization; leaving it
+   enabled could expose course data outside ChalkTalk. Confirm the dashboard
+   setting manually: Compose cannot verify it. See [Supabase API security](https://supabase.com/docs/guides/api/securing-your-api).
+3. Create a **private** Storage bucket, enable its S3 protocol, and generate a
+   server-side S3 key pair. Those keys bypass Storage RLS: keep them server-side
+   and let ChalkTalk enforce course/file authorization. Never make the bucket public.
+4. Obtain `DATABASE_URL` from **Supabase → Connect**. Use the IPv4 session pooler
+   `aws-<index>-<region>.pooler.supabase.com:5432`, username `<role>.<project-ref>`,
+   or the direct `db.<20-character-project-ref>.supabase.co:5432` endpoint if the VM
+   has IPv6. Do **not** use transaction pooling on 6543: migrations require a
+   session-level advisory lock. Include exactly one `sslmode=verify-full` query
+   parameter and no other query parameters; URL-encode reserved password characters.
+   Node images bundle the Supabase Root 2021 CA and retain hostname verification.
+   Verify VM connectivity before starting.
+5. **Do not pre-enable `pg_trgm` in the dashboard.** ChalkTalk's migration installs
+   it in `public`, where fuzzy search calls `public.strict_word_similarity`.
+   Supabase may warn about this accepted project-specific choice. If already
+   installed elsewhere, stop and resolve the mismatch. After migration, verify
+   `SELECT extnamespace::regnamespace FROM pg_extension WHERE extname='pg_trgm';`
+   returns `public`, then smoke-test fuzzy search.
+6. Configure the verified sending domain used by ChalkTalk's fixed sender in
+   [`constants.ts`](../../apps/api/src/config/constants.ts) and a sending-only
+   Resend HTTPS key. Production does not use SMTP or Mailpit.
 
 ## Required environment
 
-| Variable                                                                                                                                                  | Purpose                                                                                             |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `DOMAIN`                                                                                                                                                  | Public HTTPS origin, including API and collaboration routes.                                        |
-| `DATABASE_URL`                                                                                                                                            | Supabase PostgreSQL URL with exactly one `sslmode=verify-full`.                                     |
-| `SUPABASE_STORAGE_ENDPOINT`, `SUPABASE_STORAGE_BUCKET`, `SUPABASE_STORAGE_REGION`, `SUPABASE_STORAGE_ACCESS_KEY_ID`, `SUPABASE_STORAGE_SECRET_ACCESS_KEY` | Private Supabase Storage S3-compatible settings.                                                    |
-| `AUTH_TOKEN_SECRET`                                                                                                                                       | Independent random secret for HMAC-hashing opaque authentication tokens (at least 32 characters).   |
-| `RESEND_API_KEY`                                                                                                                                          | Resend HTTPS sending-only key; sender is fixed in API constants.                                    |
-| `METRICS_TOKEN`                                                                                                                                           | Independent random token (at least 32 characters) for private Prometheus scrapes.                   |
-| `GRAFANA_ADMIN_PASSWORD`                                                                                                                                  | Independent random Grafana admin login password (at least 32 characters), in Grafana-only env file. |
+### GitHub settings and private files
 
-The production images and Compose set `NODE_ENV=production`; there is no custom mode flag in the env file. Production accepts only the Supabase database hosts above and same-project S3 endpoints `https://<project-ref>.storage.supabase.co/storage/v1/s3` (preferred) or `https://<project-ref>.supabase.co/storage/v1/s3`, with no custom port, credentials, query, or fragment. It rejects missing or malformed managed values instead of falling back to a local endpoint or ambient S3 credentials; it also rejects SMTP selection. `RESEND_API_BASE_URL`, if set, must be the official `https://api.resend.com` origin; omit it for normal delivery. Remove any old `PROD`, `PRODUCTION`, `LOCAL_DATABASE`, or `LOCAL_FILE_STORE` settings. `TRUST_PROXY_HOPS=1` is set by Compose; Caddy must remain the **only public entry point**, or per-IP rate limits can trust a spoofed proxy header.
+Create the GitHub Actions environment **`production`**. The documented setup uses
+no required reviewers; manual bootstrap and trusted-current-main deployment are
+its initiation controls. Store the following in that environment, not repository
+scope. Remove same-named repository secrets/variables after moving them so missing
+environment values cannot silently fall back. Never paste credentials into chat,
+issues, release checkouts, command lines, or logs.
 
-If upgrading an earlier production env file, rename its five `S3_*` entries to the corresponding `SUPABASE_STORAGE_*` entries before restarting. Production no longer reads the old names; local SeaweedFS still uses `S3_*`.
+### Required production environment variables
+
+All four are required, with **no production defaults**:
+
+| Variable                    | Requirement                                                                                                                                                                                                          |
+| --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `DOMAIN`                    | Public DNS name, at least two labels, no scheme, port, trailing dot or slash.                                                                                                                                        |
+| `SUPABASE_STORAGE_ENDPOINT` | Same-project HTTPS S3 endpoint: `https://<project-ref>.storage.supabase.co/storage/v1/s3` (preferred) or `https://<project-ref>.supabase.co/storage/v1/s3`. No custom port, embedded credentials, query or fragment. |
+| `SUPABASE_STORAGE_BUCKET`   | Existing private bucket name.                                                                                                                                                                                        |
+| `SUPABASE_STORAGE_REGION`   | Region from Supabase S3 configuration.                                                                                                                                                                               |
+
+### Required production environment secrets
+
+All are required; example templates contain placeholders, not usable defaults.
+
+| Secret                                                                 | Use and constraints                                                                                                                                                                                               |
+| ---------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SSH_PRIVATE_KEY`                                                      | Login key authorized for the VM's `ubuntu` account on port 22; workflow connection only, not an app env value.                                                                                                    |
+| `VM_HOST`                                                              | VM DNS name or IPv4 address; workflow connection only.                                                                                                                                                            |
+| `VM_KNOWN_HOSTS`                                                       | One independently verified server host-key line, first field matching `VM_HOST` for port 22 (no `[host]:port` brackets). Verify via a trusted observation such as the VM console, not an unverified network scan. |
+| `DATABASE_URL`                                                         | Supabase URL satisfying the requirements above. Old `sslmode=require` values fail startup.                                                                                                                        |
+| `SUPABASE_STORAGE_ACCESS_KEY_ID`, `SUPABASE_STORAGE_SECRET_ACCESS_KEY` | Server-side S3 key pair for the same Supabase project.                                                                                                                                                            |
+| `AUTH_TOKEN_SECRET`                                                    | Independent random secret, at least 32 characters, for HMAC-hashing opaque authentication tokens.                                                                                                                 |
+| `RESEND_API_KEY`                                                       | Sending-only Resend key; sender is fixed in application constants.                                                                                                                                                |
+| `METRICS_TOKEN`                                                        | Independent random token, at least 32 characters, for protected Prometheus scrapes.                                                                                                                               |
+| `GRAFANA_ADMIN_PASSWORD`                                               | Independent random password, at least 32 characters; delivered only to Grafana. See rotation below.                                                                                                               |
+
+Generate independent random secrets locally, for example with `openssl rand -hex 32`;
+transfer them directly to the appropriate secret store without logging them.
+
+Bootstrap atomically renders the app values into
+`/srv/chalktalk/shared/production.env` and only `GRAFANA_ADMIN_PASSWORD` into
+`/srv/chalktalk/shared/grafana.env`. Files are owned by `ubuntu`, mode `0600`, under
+an owner-only `0700` shared directory. SSH inputs are not rendered. Compose uses
+`production.env` both for interpolation (`--env-file`) and app service configuration
+(`COMPOSE_ENV_FILE`); only Grafana loads `grafana.env`. The web container receives
+only `DOMAIN`, never database/Storage credentials. See the non-secret templates
+[`.env.example`](.env.example) and [`grafana.env.example`](grafana.env.example).
+
+Update GitHub settings and **rerun the manual bootstrap** to refresh rendered
+values. Bootstrap does not restart/recreate app containers. Restarting an existing
+container does not reload its environment; consumption of changed credentials
+requires a reviewed recreation/deployment procedure, not just an env-file edit.
+Do not print env files, full container environments, or unredacted `docker compose config`.
+
+### Derived configuration and optional defaults
+
+Do not add derived identity placeholders to GitHub secrets or the shared env file.
+
+| Names                                                                                                                         | Source/default and operational constraint                                                                                                                                                                           |
+| ----------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`, `TRUST_PROXY_HOPS`                                                                                                | Compose sets `production` and `1`. Caddy must remain the only public entry point to prevent spoofed proxy headers affecting rate limits.                                                                            |
+| `FRONTEND_ORIGINS`, `FRONTEND_BASE_URL`, `COLLABORATION_PUBLIC_URL`                                                           | Compose derives `https://DOMAIN`, `https://DOMAIN`, and `wss://DOMAIN/collaboration`.                                                                                                                               |
+| `COLLABORATION_PORT`, `LOG_SPOOL_DIRECTORY`                                                                                   | Compose sets `3100` and `/var/log/chalktalk`. Do not publish the internal app ports.                                                                                                                                |
+| `LIFECYCLE_RELEASE_ID`, `LIFECYCLE_API_IMAGE_DIGEST`, `LIFECYCLE_WORKER_IMAGE_DIGEST`, `LIFECYCLE_COLLABORATION_IMAGE_DIGEST` | Deploy derives the exact Git SHA and independently inspected immutable image IDs before Compose use. They are not persisted in `production.env` or available in later shell sessions.                               |
+| `LIFECYCLE_IMAGE_DIGEST`, `LIFECYCLE_REQUEST_DIRECTORY`, `LIFECYCLE_EVIDENCE_DIRECTORY`                                       | Compose supplies each writer's inspected ID and private mounted request/evidence paths; see [lifecycle integration](LIFECYCLE.md).                                                                                  |
+| `LIFECYCLE_HOST_ROOT`                                                                                                         | Deploy default: `/srv/chalktalk/shared/lifecycle`; an explicit process override must be consistent between root setup and Compose.                                                                                  |
+| `COMPOSE_ENV_FILE`, `GRAFANA_ENV_FILE`                                                                                        | Deploy exports the former as `/srv/chalktalk/shared/production.env`. Compose's standalone fallback is `.env`; do not rely on it in a release checkout. Grafana file default is `/srv/chalktalk/shared/grafana.env`. |
+| `CHALKTALK_DEPLOY_ROOT`, `CHALKTALK_MAINTENANCE_STATE`, `CHALKTALK_DEPLOY_LOCK_WAIT`                                          | Script defaults: `/srv/chalktalk`, `/var/lib/chalktalk-maintenance`, `600` seconds (maximum 600). These are process controls, not bootstrap-rendered application settings; normal workflows do not override them.   |
+| `EMAIL_PROVIDER`, `RESEND_API_BASE_URL`                                                                                       | Omit for normal production: provider is Resend, base URL defaults to `https://api.resend.com`. If supplied, only `resend` and that official origin are allowed.                                                     |
+| `PORT`                                                                                                                        | Application default `3000`; leave unchanged because the gateway and API health check use that port. Not rendered by bootstrap.                                                                                      |
+| `COLLABORATION_IDLE_END_MINUTES`                                                                                              | Application default `120`; positive integer, maximum `10080`. Not rendered by bootstrap.                                                                                                                            |
+
+Optional application settings above are not automatically plumbed from arbitrary
+GitHub variables: bootstrap renders only its explicit required mapping. Keep the
+normal deployment defaults unless a configuration change is separately reviewed.
+OCR settings are fixed in application constants, not environment variables.
+Remove legacy `PROD`, `PRODUCTION`, `LOCAL_DATABASE`, and `LOCAL_FILE_STORE` flags
+(they are rejected). Production reads `SUPABASE_STORAGE_*`, not local `S3_*` names;
+rename older production entries accordingly. Invalid/missing managed values fail
+closed rather than falling back to local services or ambient S3 credentials. The
+[environment loader](../../apps/api/src/config/environment.ts) is the validation source.
+
+## Prepare a pinned release
+
+1. Verify backups and record the currently deployed SHA before merging a release.
+   Have VM console access. Provision a supported Ubuntu VM with the `ubuntu`
+   account, key-based SSH on port 22 and non-interactive sudo; follow the
+   [bootstrap prerequisites](ansible/README.md#run-and-inspect), including existing
+   UFW-rule checks and the independent OVHcloud network firewall.
+2. Point domain A/AAAA records at the VM. Permit inbound TCP 22/80/443 and UDP 443,
+   and outbound DNS, HTTPS and PostgreSQL to Supabase. Do not expose API,
+   collaboration, database, Grafana or Prometheus ports. Docker-published ports
+   can bypass UFW host-input rules. Docker Engine **28+** is required because older
+   engines can expose loopback-published ports to the same network.
+3. Complete managed-service/GitHub configuration, then manually run **Bootstrap
+   production VM** from `main` and require success. This also configures security
+   maintenance under its documented holds; it is not just secret-file generation.
+   Confirm the Compose-pinned observability images are already available locally:
+   automatic release startup uses `--pull never` and does not acquire missing
+   monitoring images. Do not work around missing images with an ad hoc startup.
+4. A successful CI push run for the current `main` starts **Deploy production**.
+   Monitor that workflow through completion; a PR or manually dispatched CI run
+   cannot deploy. The guard runs before production secrets and rechecks `main`
+   before VM mutation. A stale run fails rather than deploying an older SHA.
+
+### Deployment phases and success criteria
+
+1. **Stage:** under the host lock, `deploy.sh stage SHA` checks out the clean,
+   detached release at `/srv/chalktalk/releases/<sha>` and directly builds all
+   four production Dockerfiles. It inspects image IDs/non-root writer ownership,
+   prepares private lifecycle storage via the exact release's root helper, and
+   validates runtime Compose only after those identities exist. See the
+   [lifecycle host contract](LIFECYCLE.md); old Compose-build recipes are unsupported.
+2. **Start and verify:** Compose forces recreation with no implicit build/pull.
+   `migrate` must exit zero before API, worker and collaboration start; web waits
+   for API health and collaboration startup. Deploy checks running services,
+   exact release provenance, writer image/lifecycle identities and API health.
+3. **Provider smoke:** verify the migration ledger, write/read/delete a temporary
+   private Storage object, and obtain Resend acceptance for one synthetic email
+   to `chalktalk602@gmail.com`. Cleanup is attempted even on Storage read failure;
+   cleanup failure fails deployment. Acceptance is not proof of inbox delivery.
+   A first interrupted run may reuse the same Resend idempotency key for up to
+   24 hours; later retries may duplicate the test email. A SHA already marked
+   successful skips provider smoke (including mail) after checking/restoring its
+   running release as needed.
+4. **External verification and finish:** the runner checks public HTTPS `/` and
+   `/api/health`, then `deploy.sh finish SHA` independently verifies the staged
+   release before writing `/srv/chalktalk/shared/deployed.sha`. A new stage uses
+   `pending.sha` after provider smoke; it is not a success marker. `finish` still
+   requires the SHA to be current `main`.
+
+First Caddy certificate issuance needs working public DNS and ports 80/443. There
+is no production Vite server, mock seed or source bind mount. Local/CI success
+does not prove the live VM, Supabase or Resend path; live verification requires
+separately authorized bootstrap/deployment, not PR validation.
 
 ## Operate and verify
 
-Production runs Prometheus, Loki, Alloy, both Node Exporters, and Grafana. Prometheus scrapes token-protected application metrics and private VM host metrics; see the [observability reference](../../documentation/api/observability.md) for scrape and database-timing details. Alloy reads only sanitized API/worker NDJSON spools, without Docker-socket access; raw Caddy and collaboration logs stay in bounded Docker stdout. Grafana has no public Caddy route. Docker retains basic container stdout logs with a 10 MiB maximum per file and three files per service; this is size-bounded, not an age-based retention policy. Loki retains logs for seven days and Prometheus retains metrics for fifteen days. Loki's age limit does **not** cap bytes, so monitor free disk space on the VM.
+After deployment, test authenticated signup, posting, private upload/download/delete,
+fuzzy search, a live collaboration session and accepted mail through the public
+domain. Confirm unauthorized users cannot access restricted files. Run a real VM
+and disposable Supabase-project smoke before placing non-test course data here.
+The [API references](../../documentation/openapi.yaml) and
+[application lifecycle reference](../../documentation/api/application-lifecycle.md)
+define behavior; this runbook does not replace them.
 
-To open Grafana, run this on your own computer, keeping the SSH session open:
+### Monitoring access and verification
+
+Grafana is SSH-only at VM `127.0.0.1:3001`; Prometheus remote-write is loopback-only
+at `127.0.0.1:9090` for [bounded k6 workflows](../load-test/README.md). Loki has no
+published host port; Node Exporters are private. Never open these ports publicly.
+Open Grafana from your computer while keeping this SSH session alive:
 
 ```sh
 ssh -N -L 3001:127.0.0.1:3001 ubuntu@YOUR_VM_HOST
 ```
 
-Then visit `http://127.0.0.1:3001` and sign in as `admin` with `GRAFANA_ADMIN_PASSWORD` from the production secrets. The tunnel uses the existing SSH port 22; do not open port 3001 in UFW or the OVHcloud network firewall. Prometheus's remote-write receiver is published **only on VM loopback** at `127.0.0.1:9090` for the [manually dispatched bounded k6 test](../load-test/README.md); never expose that port publicly. Loki has no host-published port.
-
-To verify the complete observability setup after deployment, make a harmless login attempt through the public API to populate HTTP and DB-client timing histograms, then wait for two one-minute scrapes. The private full-series check below requires the pinned release's exact lifecycle identity context; the automatic deploy does not persist those variables for later shell sessions. See the [host integration contract](LIFECYCLE.md) and establish a reviewed, independently inspected context before running it:
+Visit `http://127.0.0.1:3001`, user `admin`, with the production Grafana password.
+For full-series verification, make a harmless public login attempt to populate
+HTTP/DB-client timing histograms, then wait for two one-minute scrapes. Follow the
+[observability reference](../../documentation/api/observability.md) for collected
+series and VM System Load interpretation. From the exact pinned checkout, only
+**after establishing the independently inspected lifecycle environment** required
+by [LIFECYCLE.md](LIFECYCLE.md), run:
 
 ```sh
 docker compose --env-file "$COMPOSE_ENV_FILE" -f deployment/production/compose.yml exec -T api node - < deployment/observability/verify-metrics.cjs
 ```
 
-The [observability reference](../../documentation/api/observability.md) defines the collected series and the **VM System Load** dashboard. This full-series check is not the load-test runner's pre-traffic gate: an idle API need not have latency histograms before Smoke. Follow the [load-test runbook](../load-test/README.md) for its pre-traffic readiness and post-Smoke requirements. Review Supabase Studio manually for memory commitment and connection warnings before and during the run. Verify plausible VM changes under a small known workload, and record the Grafana time window and check output. Repeat this setup verification **after deployment on the actual VM**; CI containers do not prove production collection.
+That environment is not retained from automatic deployment. The full-series check
+is not the load-test pre-traffic gate: an idle API need not yet expose latency
+histograms. Follow the load-test runbook for readiness/post-Smoke checks; review
+Supabase Studio memory/connection warnings and record the Grafana time window and
+verification output on the actual VM.
 
-`GRAFANA_ADMIN_PASSWORD` initializes the admin login only when the `grafana-data` volume is fresh. Once Grafana has started, its account database persists in that volume: changing the GitHub secret, rerunning bootstrap to rerender `grafana.env`, or recreating the container alone does **not** rotate the login. To rotate it, while signed in over the SSH tunnel, use **Profile → Change password** in Grafana to set a new strong password. Update the GitHub `production` environment secret `GRAFANA_ADMIN_PASSWORD` to that same value, then rerun the manual VM bootstrap to refresh the private `grafana.env`. Over the tunnel, sign out and verify that the old password fails and the new password succeeds. Do not put either password on a shell command line or in logs.
+Docker stdout retention is size-bounded (10 MiB/file, three files/service), not
+age-based. Loki keeps seven days; Prometheus keeps fifteen days. Monitor free disk:
+Loki's age limit is not a byte cap. Alloy ingests sanitized API/worker spools
+without Docker-socket access; raw Caddy/collaboration logs remain in Docker stdout.
 
-Run these inspection commands from the pinned release checkout. Compose commands
-now require the exact release and inspected image variables in their environment;
-the automatic deploy supplies them only to its own process. Establish a reviewed
-context satisfying the [host integration contract](LIFECYCLE.md) before using
-these commands. Do not use `restart` as a manual recovery shortcut.
+`GRAFANA_ADMIN_PASSWORD` initializes only a fresh `grafana-data` volume. To rotate
+an existing login, use **Profile → Change password** while signed in through the
+SSH tunnel, update the GitHub secret to the same strong value, and rerun bootstrap
+to refresh `grafana.env`. Sign out and verify old-password failure/new-password
+success. Rerendering the file or recreating Grafana alone does not rotate its
+persisted account. Never put either password on a command line or in logs.
 
-- `docker compose --env-file /srv/chalktalk/shared/production.env -f deployment/production/compose.yml logs -f --tail=100 api worker collaboration web`
-- `docker compose --env-file /srv/chalktalk/shared/production.env -f deployment/production/compose.yml down` stops the stack. The managed data persists in Supabase; named volumes retain Caddy certificates, telemetry, and log-spool state. Do not run `down -v` unless you intend to remove those volumes.
-- Before launch, test authenticated signup, a post, a private resource upload/download/delete, a live collaboration session, and an accepted Resend message through the public domain. Confirm restricted files remain inaccessible to unauthorized users.
-- If Supabase DB or Storage is unavailable, expect API or worker failures; monitor logs and retry after service restoration. A failed migration must be repaired before starting the app.
+### Failures and recovery limits
 
-For automatic updates, verify backups before merging to `main` and record the previously deployed SHA for recovery. Manual recovery needs a reviewed lifecycle-aware procedure, not direct Compose startup; a later automatic run for a previously marked SHA checks the running release before skipping deployment and does not resend provider smoke. Schema migrations may not be reversible; reverting code alone is not a reliable database rollback. Supabase does not eliminate the need for backup/restore planning. A real VM and disposable Supabase-project smoke test must pass before placing non-test course data here.
+Build, migration, startup, identity, provider-smoke or HTTPS failure stops deployment
+without marking a new SHA successful. Old release checkouts remain, but containers
+and the database are **not automatically rolled back**. A diagnostic Compose call
+in the workflow's HTTPS-failure path is best-effort and may itself fail without
+the derived lifecycle context; that does not make the HTTPS failure a success.
 
-The API and worker images include qpdf, Poppler, Tesseract, and English OCR data. OCR settings are fixed in [`constants.ts`](../../apps/api/src/config/constants.ts); no OCR environment variables are required.
+- Inspect the failed workflow phase, container state/logs and migration ledger.
+  Compose inspections from a pinned checkout also need the exact independently
+  inspected lifecycle context; do not invent IDs or dump secrets to obtain it.
+  Once that context is established, use `docker compose --env-file "$COMPOSE_ENV_FILE" -f deployment/production/compose.yml logs --tail=100 api worker collaboration web`.
+- Repair a failed migration before starting app processes. Restore managed-service
+  availability before retrying related API/worker failures. Code reversion alone
+  is not a database rollback; migrations may not be reversible. Maintain explicit
+  Supabase backup/restore planning.
+- Neither `restart` nor direct `compose up --build` is a supported recovery
+  shortcut. Automatic `stage`/`finish` accept only current `main`; recovery of an
+  older pinned SHA is unavailable/unvalidated and needs a reviewed lifecycle-aware
+  procedure. Retaining an old checkout is not a rollback capability.
+- With a reviewed lifecycle context, `docker compose --env-file "$COMPOSE_ENV_FILE" -f deployment/production/compose.yml down` stops the stack. Managed data remains
+  in Supabase; named volumes retain certificates, telemetry and spool state.
+  **Do not use `down -v`** unless removal of those volumes is intended.
+- Do not treat lifecycle receipts, maintenance holds or deployment locks as proof
+  that VM/Supabase replacement is safe. Replacement activation, inventory and
+  downstream receipt verification remain outside the implemented ordinary-deploy
+  contract; see [lifecycle consumer boundaries](LIFECYCLE.md#consumer-coordination-fixtures).

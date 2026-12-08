@@ -52,4 +52,4 @@ ChalkTalk is maintained by an AI maintainer working from its charter, [VISION.md
 
 See the [architecture diagram](diagrams/architecture/architecture.svg), [design](documentation/design.md), [database reference](documentation/database.md), and [API reference](documentation/openapi.yaml). The [`documentation/api/`](documentation/api/) directory explains individual API areas.
 
-For local configuration and startup, see the [local development guide](deployment/local/README.md). The [production deployment guide](deployment/production/README.md) covers how to deploy ChalkTalk on a virtual machine.
+For local configuration and startup, see the [local development guide](deployment/local/README.md). The [production guide](deployment/production/) covers official deployment details.
