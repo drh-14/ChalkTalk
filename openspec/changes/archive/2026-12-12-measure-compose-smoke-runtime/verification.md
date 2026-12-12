@@ -1,0 +1,18 @@
+## Local implementation verification — 2026-12-12
+
+- Tests first: real API image/fresh-volume test failed with usable dependencies but INSTALL_COUNT=1 instead of0. It passed after using the existing helper at image build. Worker/collaboration/frontend then reproduced the same RED before applying the identical change. Initial fixture scaffolding used a temporary directory outside Colima's shared filesystem; this was corrected before the meaningful RED result.
+- Complete executable dependency contract: **12 passed, zero skips**. Four images with fresh/retained bind mounts, missing/empty/partial/stale/old-Node markers, changed root lockfile, and failed npm ci without marker/command execution. Runtime helper semantics remain unchanged.
+- Existing launcher/CI/mount/logging suite: **158 passed, zero skips**.
+- Existing real Compose/build-context consumer suites: **14 passed across2 files**, zero skips.
+- Full unchanged start.runtime.test.mjs: **23 passed, zero skips**, 830.097s parent. Includes six negative phase-boundary cases and16 provider/topology combinations, persistence restart, ownership/consent, storage, Caddy, observability/privacy/outage recovery and SES credential refresh. No RUNTIME_CASE_FILTER/RUNTIME_FAILURE_ONLY was set. Network-not-found messages during already-absent owned-network cleanup did not fail assertions.
+- Native Chromium: gateway **1 passed**, core **9 passed**, concurrent collaboration **1 passed**; isolated-database guard **4 passed**, zero skips. Existing synthetic CI mail transport prevented real sends. Screenshot files remained ignored; no UI source/visible behavior changed.
+- Existing file/API integration selection: **11 files passed,440 tests passed,6 pre-existing opt-in tests skipped**. All six are guarded by MAILPIT_SMOKE in digest/service.integration.test.ts (two also require S3_ENDPOINT). No Mailpit fixture was started, tests were not removed/altered, and no new skip was introduced. Mailpit work remains separate.
+- Existing stale web-dependency self-repair: removed jsdom and wrote stale marker in the owned web volume, restarted/waited normally, then verified jsdom import and current marker plus API health. Passed; assertions/timeouts unchanged.
+- Format check, ESLint, typecheck and application build passed. Existing web chunk-size warning only. Manifests, root lockfile and runtime helper have no diff.
+- Both before/after diagnostic fresh/retained pairs passed. Detailed timings/limitations are in design.md and diagnostics. No generalized CI saving is claimed.
+
+All fixtures used unique task namespaces and synthetic configuration. Exact task-labelled containers/volumes/networks/tags were removed. Final audit found two additional anonymous volumes created at the matrix fixture launch time; the existing suite removes external fixture containers without -v. Their lost container association prevents exact ownership proof; the parent explicitly directed retaining both as an accepted cleanup-uncertainty exception, with no further ownership investigation or deletion. The original30 containers/86 volumes and survivor states remained intact; the aggregate at that audit was88 volumes. No shared prune, Colima setting change or unrelated repair occurred. Machine-maintenance inventories from the earlier investigation remain local-only and are intentionally not published.
+
+## Delivery
+
+Full native no-mistakes without skipped phases, final-head CI, exactly one commit and a draft PR are still required after this local verification. Follow their actual live evidence; this record does not claim they already passed. Preserve every gate fix and tool custody, never alter no-mistakes itself, and never publish raw internal intent or private inventories.

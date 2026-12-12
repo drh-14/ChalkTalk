@@ -54,6 +54,9 @@ jobs:
       - name: Verify API ETags survive local and production gateways
         run: node --test deployment/production/tests/gateway-etags.test.mjs
 
+      - name: Verify development-image dependency seeding and fallback
+        run: node --test deployment/local/tests/dependency-images.test.mjs
+
   supabase-integration:
     runs-on: ubuntu-26.04
     timeout-minutes: 35
