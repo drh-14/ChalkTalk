@@ -111,9 +111,6 @@ export function CourseCollaboration({
             Start a live code or whiteboard session to work through a problem
             with classmates in real time. Only you and the people you invite can
             see a session, and this list shows only sessions you are part of.
-            {active
-              ? " Choose Start live session, then invite people from inside it."
-              : ""}
           </p>
         </div>
         {active && !starting && (

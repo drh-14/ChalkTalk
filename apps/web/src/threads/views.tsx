@@ -648,8 +648,7 @@ export function CourseThreads(props: Props) {
           </h2>
           {!boardId && (
             <p>
-              Threads are quick, open conversations with the whole class,
-              separate from Q&amp;A posts.{" "}
+              Threads are quick, open conversations with the whole class.{" "}
               {staff && active
                 ? "Create a thread for a topic, then anyone can start a conversation in it."
                 : "Open a thread to read it or start a conversation."}
