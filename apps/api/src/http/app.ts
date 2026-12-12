@@ -132,6 +132,46 @@ function testEnvironment(): Environment {
     },
   };
 }
+function decodeCookieValue(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch (error) {
+    if (error instanceof URIError)
+      throw new AuthError(400, "invalid_request", "Request cookie is invalid");
+    throw error;
+  }
+}
+
+// Only call at the JSON parser boundary: service errors with similar fields
+// must retain the unexpected-error/fatal policy, not become client errors.
+function jsonInputError(error: unknown): unknown {
+  if (typeof error !== "object" || error === null) return error;
+  const type = "type" in error ? error.type : undefined;
+  if (type === "entity.too.large")
+    return new AuthError(413, "payload_too_large", "Request body is too large");
+  if (type === "encoding.unsupported" || type === "charset.unsupported")
+    return new AuthError(
+      415,
+      "unsupported_media_type",
+      "Request encoding is unsupported",
+    );
+  // body-parser marks malformed compressed/transport data as an exposed 400;
+  // codec-specific error codes differ (gzip/deflate, Brotli, Zstandard). Trust
+  // that client classification only here, before any business handler runs.
+  // Unknown/server parser errors still propagate to the fatal error policy.
+  if (
+    ["entity.parse.failed", "request.aborted", "request.size.invalid"].includes(
+      String(type),
+    ) ||
+    ("status" in error &&
+      error.status === 400 &&
+      "expose" in error &&
+      error.expose === true)
+  )
+    return new AuthError(400, "invalid_request", "Request body is invalid");
+  return error;
+}
+
 function cookies(request: Request): Record<string, string> {
   return Object.fromEntries(
     (request.header("cookie") ?? "").split(";").flatMap((part) => {
@@ -141,7 +181,7 @@ function cookies(request: Request): Record<string, string> {
         : [
             [
               part.slice(0, index).trim(),
-              decodeURIComponent(part.slice(index + 1).trim()),
+              decodeCookieValue(part.slice(index + 1).trim()),
             ],
           ];
     }),
@@ -1156,7 +1196,14 @@ export function createApp(
           : next(),
     );
   }
-  app.use(ownership.parser(express.json({ limit: "128kb" })));
+  const parseJson = express.json({ limit: "128kb" });
+  app.use(
+    ownership.parser((request, response, next) => {
+      parseJson(request, response, (error?: unknown) =>
+        next(jsonInputError(error)),
+      );
+    }),
+  );
   if (observability) app.get("/metrics", observability.metricsHandler);
   app.get("/health", (_request, response) =>
     response.status(200).json({ status: "ok" }),
@@ -4406,16 +4453,11 @@ export function createApp(
       const authError =
         error instanceof AuthError
           ? error
-          : error instanceof SyntaxError &&
-              typeof error === "object" &&
-              "type" in error &&
-              error.type === "entity.parse.failed"
-            ? new AuthError(400, "invalid_request", "Request body is invalid")
-            : new AuthError(
-                500,
-                "internal_error",
-                "An unexpected error occurred",
-              );
+          : new AuthError(
+              500,
+              "internal_error",
+              "An unexpected error occurred",
+            );
       if ("retryAfter" in authError)
         response.set(
           "Retry-After",

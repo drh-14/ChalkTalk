@@ -173,7 +173,7 @@ Lists the courses in an organization.
 
 `status` (enum: active, archived, deleting, optional; values active, archived, deleting): Filter by course state.
 
-`cursor` (string, optional; minimum length 1, maximum length 2048): Opaque cursor returned by the previous page.
+`cursor` (string, optional; minimum length 1, maximum length 2048): Opaque scope/filter-bound cursor returned by the previous page. Pagination orders by creation timestamp descending, then course ID descending, retaining full database timestamp precision in the cursor. Existing millisecond timestamp cursors remain accepted; public response timestamps are unchanged. For an unchanged collection, forward traversal has no omitted or duplicate rows even at submillisecond boundaries. Pagination is not a snapshot across concurrent changes.
 
 `limit` (integer, optional; default 25, minimum 1, maximum 100): Page size; defaults to 25.
 
@@ -302,7 +302,7 @@ None.
 
 `status` (enum: active, archived, deleting, optional; values active, archived, deleting): Filter by course state.
 
-`cursor` (string, optional; minimum length 1, maximum length 2048): Opaque cursor returned by the previous page.
+`cursor` (string, optional; minimum length 1, maximum length 2048): Opaque scope/filter-bound cursor returned by the previous page. It follows the [course-list pagination contract](#listOrganizationCourses).
 
 `limit` (integer, optional; default 25, minimum 1, maximum 100): Page size; defaults to 25.
 

@@ -305,10 +305,10 @@ export class AuthService {
     }
   }
 
-  private async requestVerificationForEmail(
+  private async prepareVerificationForEmail(
     email: string,
     client?: PoolClient,
-  ): Promise<void> {
+  ): Promise<Parameters<EmailSender["send"]>[0] | undefined> {
     const existing = await (client ?? this.pool).query(
       "SELECT 1 FROM users WHERE email = $1 AND deleted_at IS NULL LIMIT 1",
       [email],
@@ -328,17 +328,47 @@ export class AuthService {
     };
     if (client) await persist(client);
     else await this.transaction(persist);
-    await this.emailSender.send({
+    return {
       to: email,
       subject: "Verify your ChalkTalk email",
       text: `Verify your account at ${this.environment.frontendBaseUrl}/verify-email?token=${encodeURIComponent(token)}`,
-    });
+    };
+  }
+
+  private async deliverVerification(
+    message: Parameters<EmailSender["send"]>[0] | undefined,
+  ): Promise<void> {
+    if (!message) return;
+    const controller = new AbortController();
+    let timeout: ReturnType<typeof setTimeout> | undefined;
+    try {
+      // Only the external delivery boundary is contained. Persistence has
+      // already committed and its failures must still reach the caller.
+      const delivery = Promise.resolve()
+        .then(() =>
+          this.emailSender.send(message, { signal: controller.signal }),
+        )
+        .catch(() => undefined);
+      await Promise.race([
+        delivery,
+        new Promise<void>((resolve) => {
+          timeout = setTimeout(() => {
+            controller.abort();
+            resolve();
+          }, 750);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timeout);
+    }
   }
 
   async requestVerification(emailInput: unknown): Promise<void> {
     const email = normalizeEmail(emailInput);
     requireValidEmail(email);
-    await this.requestVerificationForEmail(email);
+    await this.deliverVerification(
+      await this.prepareVerificationForEmail(email),
+    );
   }
 
   private async paceVerificationResponse(startedAt: number): Promise<void> {
@@ -356,7 +386,9 @@ export class AuthService {
     requireValidEmail(normalizedEmail);
     if (key === undefined) {
       await this.checkLimit(normalizedEmail, ip, "verification");
-      await this.requestVerificationForEmail(normalizedEmail);
+      await this.deliverVerification(
+        await this.prepareVerificationForEmail(normalizedEmail),
+      );
       await this.paceVerificationResponse(startedAt);
       return;
     }
@@ -367,7 +399,7 @@ export class AuthService {
         "Idempotency-Key is too long",
       );
     const requestHash = this.hash(JSON.stringify(requestBody));
-    await this.transaction(async (client) => {
+    const message = await this.transaction(async (client) => {
       await client.query(
         "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))",
         ["verification", key],
@@ -393,12 +425,17 @@ export class AuthService {
         ["verification", key],
       );
       await this.checkLimit(normalizedEmail, ip, "verification", client);
-      await this.requestVerificationForEmail(normalizedEmail, client);
+      const message = await this.prepareVerificationForEmail(
+        normalizedEmail,
+        client,
+      );
       await client.query(
         "INSERT INTO idempotency_records (scope, key, request_hash, response_status, response_body, expires_at) VALUES ($1, $2, $3, $4, $5, now() + interval '24 hours')",
         ["verification", key, requestHash, 202, null],
       );
+      return message;
     });
+    await this.deliverVerification(message);
     await this.paceVerificationResponse(startedAt);
   }
 
@@ -533,11 +570,19 @@ export class AuthService {
         "Idempotency-Key is too long",
       );
     const requestHash = this.hash(JSON.stringify(requestBody));
-    return this.transaction(async (client) => {
+    const client = await this.pool.connect();
+    let locked = false;
+    let transactionStarted = false;
+    let discard = false;
+    let result: { user: UserProfile; status: number } | undefined;
+    let operationError: unknown;
+    let failed = false;
+    const work = async () => {
       await client.query(
-        "SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))",
+        "SELECT pg_advisory_lock(hashtext($1), hashtext($2))",
         ["user", key],
       );
+      locked = true;
       const existing = await client.query<{
         request_hash: Buffer;
         response_status: number;
@@ -556,21 +601,61 @@ export class AuthService {
           );
         return { user: record.response_body, status: record.response_status };
       }
+      // This autocommit admission survives invalid proof / creation rollback.
+      // Keep it on this connection: borrowing a second one while holding the
+      // key lock can deadlock a saturated (or single-connection) pool.
+      await this.checkLimit(undefined, ip, "signup", client);
+      const prepared = await this.prepareUserCreation(input);
+      transactionStarted = true;
+      await client.query("BEGIN");
       await client.query(
         "DELETE FROM idempotency_records WHERE scope=$1 AND key=$2 AND expires_at<=now()",
         ["user", key],
       );
-      await this.checkLimit(undefined, ip, "signup", client);
-      const user = await this.createUserInTransaction(
-        client,
-        await this.prepareUserCreation(input),
-      );
+      const user = await this.createUserInTransaction(client, prepared);
       await client.query(
         "INSERT INTO idempotency_records (scope, key, request_hash, response_status, response_body, expires_at) VALUES ($1, $2, $3, $4, $5, now() + interval '24 hours')",
         ["user", key, requestHash, 201, user],
       );
+      await client.query("COMMIT");
+      transactionStarted = false;
       return { user, status: 201 };
-    });
+    };
+    try {
+      result = await work();
+    } catch (error) {
+      failed = true;
+      operationError = error;
+      if (!locked) discard = true; // Lock acquisition outcome may be uncertain.
+      if (transactionStarted) {
+        try {
+          await client.query("ROLLBACK");
+        } catch (rollbackError) {
+          discard = true;
+          // Cleanup uncertainty is a server failure, not the original safe
+          // validation error; preserve unsafe-operation fatal classification.
+          operationError = rollbackError;
+        }
+      }
+    }
+    try {
+      if (locked && !discard) {
+        const unlocked = await client.query<{ unlocked: boolean }>(
+          "SELECT pg_advisory_unlock(hashtext($1), hashtext($2)) AS unlocked",
+          ["user", key],
+        );
+        if (unlocked.rows[0]?.unlocked !== true)
+          throw new Error("Signup idempotency lock release was not confirmed");
+      }
+    } catch (error) {
+      discard = true;
+      failed = true;
+      operationError = error;
+    } finally {
+      client.release(discard);
+    }
+    if (failed) throw operationError;
+    return result!;
   }
 
   async login(

@@ -13,6 +13,9 @@ info:
     Connection: close and Cache-Control: no-store. Configured-origin credentialed
     CORS remains valid. Root /health and /ready are read-only process probes,
     not lifecycle controls or replacement evidence.
+    Recognized client input errors use the Error envelope without fatal drain;
+    see the [application lifecycle reference](api/application-lifecycle.md) for
+    classification and request-order details.
     Browser requests use the `__Host-chalktalk_session` cookie. The frontend and
     API use same-site HTTPS custom domains, such as app.example.edu and
     api.example.edu, so the session can retain SameSite=Lax. Credentialed CORS
@@ -400,8 +403,8 @@ paths:
         it sends a deployment-configured HTTPS link to the web client
         containing a 30-minute, single-use opaque token; clients cannot supply a redirect
         destination. Tokens are stored only as hashes, and the latest request invalidates
-        earlier unused tokens for the same normalized email. Rate limits are fixed;
-        see [the authentication API reference](api/auth.md) for their thresholds.
+        earlier unused tokens for the same normalized email. Delivery and rate-limit
+        behavior are detailed in [the authentication API reference](api/auth.md).
       operationId: createAccountVerificationRequest
       security: []
       responses:
@@ -516,7 +519,7 @@ paths:
       tags:
         - Authentication
       summary: Create account
-      description: Create account using a valid pre-account email-verification token. The server derives the verified email from the token and atomically creates the account, finds or creates the exact-domain organization, assigns it directly through users.organization_id, and consumes the proof. ChalkTalk has no organization-membership table. The password is accepted only at this boundary and is never returned.
+      description: Create account using a valid pre-account email-verification token. The server derives the verified email from the token and atomically creates the account, finds or creates the exact-domain organization, assigns it directly through users.organization_id, and consumes the proof. ChalkTalk has no organization-membership table. The password is accepted only at this boundary and is never returned. See [the authentication API reference](api/auth.md) for signup admission and replay behavior.
       operationId: createAccount
       security: []
       responses:
@@ -1895,7 +1898,7 @@ paths:
       tags:
         - Courses
       summary: List courses for organization
-      description: List courses for organization.
+      description: List courses for organization. See [the courses API reference](api/courses.md) for cursor behavior.
       operationId: listOrganizationCourses
       security:
         - session_cookie: []
@@ -2012,7 +2015,7 @@ paths:
       tags:
         - Courses
       summary: List current user's courses
-      description: List current user's courses.
+      description: List current user's courses. See [the courses API reference](api/courses.md) for cursor behavior.
       operationId: listCourses
       security:
         - session_cookie: []
@@ -2664,7 +2667,7 @@ paths:
       tags:
         - Course Memberships
       summary: List course members
-      description: List course members.
+      description: List course members. See [the course memberships API reference](api/course-memberships.md) for cursor behavior.
       operationId: listCourseMembers
       security:
         - session_cookie: []
