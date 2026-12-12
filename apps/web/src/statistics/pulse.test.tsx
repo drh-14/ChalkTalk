@@ -84,6 +84,34 @@ function stub(body = pulse()) {
   return fetchMock;
 }
 
+it.each([
+  {
+    questions: 9,
+    firstQuestionAt: "2026-08-24T12:00:00Z",
+    lastQuestionAt: "2026-11-18T12:00:00Z",
+    timeZone: "America/New_York",
+    expected:
+      "9 questions from Aug 24, 2026 – Nov 18, 2026, shown in America/New York time",
+  },
+  {
+    questions: 1,
+    firstQuestionAt: "2025-01-02T12:00:00Z",
+    lastQuestionAt: "2025-01-02T12:00:00Z",
+    timeZone: "Europe/London",
+    expected:
+      "1 question from Jan 2, 2025 – Jan 2, 2025, shown in Europe/London time",
+  },
+])(
+  "renders the exact summary without a trailing period: $questions",
+  async (variant) => {
+    stub({ data: { ...pulse(variant.questions).data, ...variant } });
+    render(<CourseStatistics courseId="course_1" />);
+    expect(
+      await screen.findByText(variant.expected, { exact: true }),
+    ).toBeTruthy();
+  },
+);
+
 it("opens on Course pulse in the viewer's time zone with headline tiles and no period", async () => {
   const fetchMock = stub();
   render(<CourseStatistics courseId="course_1" />);
@@ -163,6 +191,7 @@ it("shows an empty state for a course without questions", async () => {
   render(<CourseStatistics courseId="course_1" />);
   expect(await screen.findByText("No questions yet")).toBeTruthy();
   expect(screen.queryByRole("heading", { name: "Busiest time" })).toBeNull();
+  expect(screen.queryByText(/shown in/)).toBeNull();
 });
 
 it("switches to Activity with its period selector", async () => {
@@ -178,6 +207,7 @@ it("switches to Activity with its period selector", async () => {
   ).toBe("true");
   expect(await screen.findByLabelText("Period")).toBeTruthy();
   expect(screen.queryByRole("heading", { name: "Busiest time" })).toBeNull();
+  expect(screen.queryByText(/shown in/)).toBeNull();
 });
 
 it("formats waits and finds the busiest three-hour block", () => {
