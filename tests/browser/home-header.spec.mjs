@@ -49,6 +49,16 @@ async function mockHome(page) {
         },
         { id: "course-2", name: "Linear Algebra", status: "active" },
       ],
+      "/api/v1/courses/course-1/members/me/email-preferences": {
+        activityEmails: true,
+        announcementEmails: true,
+        digestEmails: false,
+      },
+      "/api/v1/courses/course-2/members/me/email-preferences": {
+        activityEmails: false,
+        announcementEmails: true,
+        digestEmails: true,
+      },
       "/api/v1/users/me/collaboration-sessions": [],
       "/api/v1/users/me/notifications/unread-count": { count: 1 },
       "/api/v1/users/me/notifications": [
@@ -79,7 +89,10 @@ async function mockHome(page) {
         json: { error: { message: "Unexpected mock request" } },
       });
     return route.fulfill({
-      headers: path === "/api/v1/users/me" ? { ETag: '"v1"' } : {},
+      headers:
+        path === "/api/v1/users/me" || path.endsWith("email-preferences")
+          ? { ETag: '"v1"' }
+          : {},
       json: { data, page: { nextCursor: null } },
     });
   });
@@ -278,22 +291,88 @@ for (const width of [1440, 390, 320]) {
   });
 }
 
-test("account settings retain their existing narrow header", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 1440, height: 800 });
-  await mockHome(page);
-  await page.goto(`${origin}/account`);
-  await expect(page.getByRole("textbox", { name: "Display name" })).toHaveValue(
-    "Maya Chen",
-  );
-  const logo = page
-    .getByRole("banner")
-    .getByRole("link", { name: "ChalkTalk" });
-  await expect(logo).toBeVisible();
-  expect((await logo.boundingBox()).x).toBeCloseTo(228, 0);
-  await page.screenshot({
-    path: resolve(screenshots, "account-header-1440.png"),
-    fullPage: true,
+for (const width of [1440, 390, 320]) {
+  test(`account ${width}: header matches home edges without widening settings`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await mockHome(page);
+    await page.goto(`${origin}/home`);
+    await expect(
+      page.getByRole("heading", { name: "Your courses", exact: true }),
+    ).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const banner = page.getByRole("banner");
+    const logo = banner.getByRole("link", { name: "ChalkTalk" });
+    const profile = banner.getByRole("button", {
+      name: "Account menu for Maya Chen",
+    });
+    const homeLogo = await logo.boundingBox();
+    const homeProfile = await profile.boundingBox();
+    const homeHeader = await banner.boundingBox();
+    await page.goto(`${origin}/account`);
+    await expect(
+      page.getByRole("textbox", { name: "Display name" }),
+    ).toHaveValue("Maya Chen");
+    await page.evaluate(() => document.fonts.ready);
+    const accountLogo = await logo.boundingBox();
+    const accountProfile = await profile.boundingBox();
+    expect(accountLogo.x).toBeCloseTo(homeLogo.x, 0);
+    expect(accountLogo.x).toBeCloseTo(20, 0);
+    expect(accountProfile.x + accountProfile.width).toBeCloseTo(
+      homeProfile.x + homeProfile.width,
+      0,
+    );
+    expect(accountProfile.x + accountProfile.width).toBeCloseTo(width - 20, 0);
+    expect((await banner.boundingBox()).height).toBeCloseTo(
+      homeHeader.height,
+      0,
+    );
+    const main = await page.getByRole("main").boundingBox();
+    expect(main.width).toBeCloseTo(Math.min(width, 1024), 0);
+    expect(main.x).toBeCloseTo(Math.max(0, (width - 1024) / 2), 0);
+    for (const name of [
+      "Display name",
+      "Current password",
+      "New password",
+      "Confirm new password",
+    ]) {
+      const input = page.getByLabel(name, { exact: true });
+      await expect(input).toBeVisible();
+      const box = await input.boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(main.x + 20);
+      expect(box.x + box.width).toBeLessThanOrEqual(main.x + main.width - 20);
+    }
+    await expectNoOverflow(page);
+    await page.screenshot({
+      path: resolve(screenshots, `account-header-${width}.png`),
+      fullPage: true,
+    });
+
+    const bell = banner.getByRole("button", {
+      name: "Notifications, 1 unread",
+    });
+    await logo.focus();
+    await page.keyboard.press("Tab");
+    await expect(bell).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(profile).toBeFocused();
+    await expect(profile).toHaveCSS("outline-style", "solid");
+    await page.keyboard.press("Enter");
+    await expectInsideViewport(page.locator(".account-panel"), width);
+    await expect(profile).toHaveAttribute("aria-expanded", "true");
+    await expectNoOverflow(page);
+    await page.screenshot({
+      path: resolve(screenshots, `account-menu-${width}.png`),
+      fullPage: true,
+    });
+    await page.keyboard.press("Escape");
+    await expect(profile).toBeFocused();
+    await expect(profile).toHaveAttribute("aria-expanded", "false");
+    await logo.click();
+    await expect(page).toHaveURL(`${origin}/home`);
+    await expect(
+      page.getByRole("heading", { name: "Your courses", exact: true }),
+    ).toBeVisible();
   });
-});
+}
