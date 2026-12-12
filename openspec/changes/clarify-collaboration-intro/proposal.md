@@ -4,6 +4,6 @@ The Collaboration tab gave no explanation of live sessions, who can see them, or
 
 ## What Changes
 
-- The Collaboration tab intro explains live sessions, their privacy, and how to start one.
+- The Collaboration tab intro explains live sessions and their privacy. Its former how-to-start helper requirement was superseded by `trim-course-page-intros`; the active-course Start live session action remains.
 - The empty state describes what will appear and, in archived courses, why none can be started.
 - No permission, API, or database change.
