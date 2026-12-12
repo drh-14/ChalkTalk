@@ -23,7 +23,7 @@ The authenticated home-page header SHALL place its existing ChalkTalk logo at th
 
 ### Requirement: Existing header behavior is preserved
 
-The change SHALL preserve existing home header styling, accessible controls and menus, and SHALL NOT change course-page or account-settings headers.
+The change SHALL preserve existing home header styling, accessible controls and menus, and SHALL NOT change course-page headers. Account settings SHALL share the home header's available-width alignment and existing 1.25rem horizontal outer padding, without altering its centered 64rem maximum-width main content or form behavior.
 
 #### Scenario: Home account and notifications
 
@@ -37,8 +37,10 @@ The change SHALL preserve existing home header styling, accessible controls and 
 
 #### Scenario: Account settings header regression
 
-- **WHEN** the user opens /account at 1440px width
-- **THEN** its original centered 64rem header and 20px inner padding remain unchanged
+- **WHEN** the user opens /account at 1440px, 390px or 320px width with the default 16px root font size
+- **THEN** its logo begins 20px from the left viewport edge and its account controls end 20px from the right edge, matching /home
+- **AND** the existing header height, controls, focus order and menu dismissal behavior remain unchanged without horizontal page overflow
+- **AND** its main content retains its centered 64rem maximum width and existing form layout and behavior
 
 ### Requirement: Home notifications stay within the mobile viewport
 
