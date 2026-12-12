@@ -135,34 +135,59 @@ const session = {
   version: 1,
 };
 
-test("shows the course Collaboration tab, participant sessions, and a course-level creation form", async ({
-  page,
-}) => {
-  await mockApp(page, { sessions: [session] });
-  await page.goto(`${origin}/courses/course-1/collaboration`);
-  const nav = page.getByRole("navigation", { name: "Course navigation" });
-  await expect(
-    nav.getByRole("link", { name: "Collaboration" }),
-  ).toHaveAttribute("aria-current", "page");
-  await expect(page.getByText("Project group planning")).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Open Project group planning" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: "Start live session" }),
-  ).toBeVisible();
-  await page.screenshot({
-    path: resolve(screenshots, "course-collaboration-list.png"),
-    fullPage: true,
+for (const [size, viewport] of [
+  ["desktop", { width: 1440, height: 900 }],
+  ["mobile", { width: 390, height: 844 }],
+]) {
+  test(`${size}: shows the course Collaboration tab, participant sessions, and a course-level creation form`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(viewport);
+    await mockApp(page, { sessions: [session] });
+    await page.goto(`${origin}/courses/course-1/collaboration`);
+    await expect(
+      page.getByRole("heading", { name: "Collaboration", exact: true }),
+    ).toBeVisible();
+    await expect(
+      page.getByText(
+        /Choose Start live session, then invite people from inside it/,
+      ),
+    ).toHaveCount(0);
+    await expect(
+      page.getByText(/Only you and the people you invite can see a session/),
+    ).toBeVisible();
+    if (size === "mobile") {
+      await expect(
+        page.getByRole("button", { name: "Current section: Collaboration" }),
+      ).toBeVisible();
+    } else {
+      const nav = page.getByRole("navigation", { name: "Course navigation" });
+      await expect(
+        nav.getByRole("link", { name: "Collaboration" }),
+      ).toHaveAttribute("aria-current", "page");
+    }
+    await expect(page.getByText("Project group planning")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Open Project group planning" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Start live session" }),
+    ).toBeVisible();
+    await page.screenshot({
+      path: resolve(screenshots, `${size}-course-collaboration-list.png`),
+      fullPage: true,
+    });
+    await page.getByRole("button", { name: "Start live session" }).click();
+    await expect(page.getByLabel("Title")).toBeVisible();
+    await expect(
+      page.getByText(/Only you and people you invite/),
+    ).toBeVisible();
+    await page.screenshot({
+      path: resolve(screenshots, `${size}-course-collaboration-create.png`),
+      fullPage: true,
+    });
   });
-  await page.getByRole("button", { name: "Start live session" }).click();
-  await expect(page.getByLabel("Title")).toBeVisible();
-  await expect(page.getByText(/Only you and people you invite/)).toBeVisible();
-  await page.screenshot({
-    path: resolve(screenshots, "course-collaboration-create.png"),
-    fullPage: true,
-  });
-});
+}
 
 test("preserves creation input after an API failure", async ({ page }) => {
   const requests = await mockApp(page, { creationError: true });
