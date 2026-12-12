@@ -22,6 +22,14 @@ At each subagent completion and heartbeat, check whether any subagent is still a
 
 Keep all OpenSpec proposals, designs, specs, tasks, and supporting design or planning artifacts under `openspec/`, following the existing change and archive conventions. Do not create or use root `docs/design/` or any other parallel root-level design folder for OpenSpec work. General documentation unrelated to OpenSpec retains its existing locations.
 
+## UI design guidance
+
+Before creating or revising UI, polishing visuals or UX copy, or reviewing UI, load the installed `impeccable` skill and the relevant playbook. Apply its guidance proportionally to the affected surface; a small copy or punctuation edit does not call for a redesign. If the skill is unavailable, report the gap before proceeding.
+
+Preserve ChalkTalk's existing identity, design tokens, and reusable primitives. Impeccable guidance is subordinate to the approved scope, accessibility, security, and project rules. Discuss material visual or UX changes with the user and share rendered mockups for approval before implementing them, following the change workflow below.
+
+Run Impeccable tools with `DO_NOT_TRACK=1` to suppress telemetry and daily update checks. Use the existing approved tooling. Impeccable does not authorize installing hooks, fonts, dependencies, browser integrations, automatic updates, or a wholesale redesign solely to satisfy its recommendations. Keep the required real-browser tests, mocked API coverage, screenshots, and draft-PR delivery in the change workflow below.
+
 ## Change workflow
 
 1. For product, API, database, or UI behavior changes, create or update an OpenSpec change before implementation. Complete and validate its proposal, affected specs, design, and tasks; resolve material decisions with the user before coding. Wording-only documentation, formatting, and mechanical changes that do not alter behavior do not require an OpenSpec change.
