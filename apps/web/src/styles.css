@@ -104,7 +104,7 @@ h2[tabindex="-1"]:focus {
   max-width: 64rem;
   padding-inline: var(--space-5);
 }
-.app-bar.home:has(+ .home-shell) .app-bar-inner {
+.app-bar.home:has(+ .home-shell, + .account-page) .app-bar-inner {
   max-width: none;
 }
 .app-bar-start {
