@@ -28,6 +28,7 @@ async function mockApp(
     creationError = false,
     endedSession = null,
     snapshotFailures = 0,
+    courseStatus = "active",
   } = {},
 ) {
   const requests = [];
@@ -57,7 +58,7 @@ async function mockApp(
       });
     if (path === "/api/v1/courses/course-1")
       return reply({
-        data: { id: "course-1", name: "Calculus I", status: "active" },
+        data: { id: "course-1", name: "Calculus I", status: courseStatus },
       });
     if (path === "/api/v1/courses/course-1/members/user-1")
       return reply({ data: { role: "student" } });
@@ -188,6 +189,36 @@ for (const [size, viewport] of [
     });
   });
 }
+
+test("archived courses retain the Collaboration explanation but cannot start a session", async ({
+  page,
+}) => {
+  await mockApp(page, { courseStatus: "archived" });
+  await page.goto(`${origin}/courses/course-1/collaboration`);
+  await expect(
+    page.getByRole("heading", { name: "Collaboration", exact: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Only you and the people you invite can see a session/),
+  ).toBeVisible();
+  await expect(page.getByText(/Choose Start live session/)).toHaveCount(0);
+  await expect(
+    page.getByRole("heading", { name: "No collaboration sessions yet" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(
+      "Sessions you started or were invited to will appear here. This course is archived, so new sessions cannot be started.",
+      { exact: true },
+    ),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Start live session" }),
+  ).toHaveCount(0);
+  await page.screenshot({
+    path: resolve(screenshots, "archived-course-collaboration.png"),
+    fullPage: true,
+  });
+});
 
 test("preserves creation input after an API failure", async ({ page }) => {
   const requests = await mockApp(page, { creationError: true });
