@@ -173,6 +173,42 @@ for (const [size, viewport] of [
       ).toHaveCount(0);
     });
 
+    test("students see the concise Threads intro and existing controls", async ({
+      page,
+    }) => {
+      await mockApp(page);
+      await page.route("**/api/v1/courses/course-1/members/user-1", (route) =>
+        route.fulfill({
+          contentType: "application/json",
+          body: JSON.stringify({ data: { role: "student" } }),
+        }),
+      );
+      await page.goto(`${origin}/courses/course-1/threads`);
+      await expect(
+        page.getByRole("heading", { name: "Threads", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByText(
+          "Threads are quick, open conversations with the whole class. Open a thread to read it or start a conversation.",
+          { exact: true },
+        ),
+      ).toBeVisible();
+      await expect(page.getByText(/separate from Q&A posts/)).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: "New thread" }),
+      ).toHaveCount(0);
+      await expect(
+        page.getByRole("button", { name: "Refresh", exact: true }),
+      ).toBeVisible();
+      await expect(
+        page.getByRole("heading", { name: "No threads yet" }),
+      ).toBeVisible();
+      await page.screenshot({
+        path: resolve(screenshots, `${size}-threads-student-intro.png`),
+        fullPage: true,
+      });
+    });
+
     test("Threads and Collaboration share the page frame and empty states", async ({
       page,
     }) => {
@@ -192,7 +228,7 @@ for (const [size, viewport] of [
       ).toBeVisible();
       await expect(
         page.getByText(
-          /Threads are quick, open conversations with the whole class, separate from Q&A posts\./,
+          /Threads are quick, open conversations with the whole class\. Create a thread for a topic, then anyone can start a conversation in it\./,
         ),
       ).toBeVisible();
       const createThread = page.getByRole("button", { name: "New thread" });
@@ -211,6 +247,14 @@ for (const [size, viewport] of [
         .click();
       await expect(
         page.getByRole("heading", { name: "No collaboration sessions yet" }),
+      ).toBeVisible();
+      await expect(
+        page.getByText(
+          /Choose Start live session, then invite people from inside it/,
+        ),
+      ).toHaveCount(0);
+      await expect(
+        page.getByText(/Only you and the people you invite can see a session/),
       ).toBeVisible();
       const collabTitle = await page
         .getByRole("heading", { name: "Collaboration", exact: true })

@@ -141,13 +141,19 @@ it("keeps the creation form when the API rejects the request", async () => {
   expect(screen.getByLabelText("Title")).toBeTruthy();
 });
 
-it("explains what live sessions are, who can see them, and how to start one", async () => {
+it("explains live sessions and privacy without the redundant start instruction", async () => {
   api([]);
   panel();
   await screen.findByRole("heading", { name: "No collaboration sessions yet" });
   const intro = screen.getByText(/live code or whiteboard session/);
   expect(intro.textContent).toMatch(/Only you and the people you invite/);
-  expect(intro.textContent).toMatch(/Choose Start live session/);
+  expect(intro.textContent).not.toContain(
+    "Choose Start live session, then invite people from inside it.",
+  );
+  expect(screen.getByRole("heading", { name: /^Collaboration$/ })).toBeTruthy();
+  expect(
+    screen.getByRole("button", { name: "Start live session" }),
+  ).toBeTruthy();
   expect(screen.getByText(/Sessions you start or are invited to/)).toBeTruthy();
 });
 
