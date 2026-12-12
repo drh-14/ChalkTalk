@@ -416,8 +416,59 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Verify browser dependency source isolation
+        run: python3 .github/tests/test_browser_install.py
+
       - name: Install Chromium
-        run: npx playwright install --with-deps chromium --only-shell
+        shell: bash
+        run: |
+          set -euo pipefail
+          sources_dir=${APT_SOURCES_DIR:-/etc/apt/sources.list.d}
+          source_file="$sources_dir/microsoft-prod.list"
+          backup_dir=
+          restore_source() {
+            status=$?
+            trap - EXIT
+            trap '' INT TERM
+            if [[ -n "$backup_dir" ]]; then
+              if sudo test -e "$backup_dir/microsoft-prod.list"; then
+                sudo mv -- "$backup_dir/microsoft-prod.list" "$source_file" || exit 1
+                echo "Restored Microsoft production APT source"
+              fi
+              sudo rmdir -- "$backup_dir" || exit 1
+            fi
+            exit "$status"
+          }
+          trap restore_source EXIT
+          trap 'exit 130' INT
+          trap 'exit 143' TERM
+
+          # The hosted Noble image installs this one-line file via
+          # packages-microsoft-prod.deb. Refuse format drift instead of guessing.
+          if [[ -e "$sources_dir/microsoft-prod.sources" || -L "$sources_dir/microsoft-prod.sources" ]]; then
+            echo "Unexpected Microsoft production deb822 source; refusing to modify APT sources" >&2
+            exit 1
+          fi
+          if [[ -e "$source_file" || -L "$source_file" ]]; then
+            if [[ ! -f "$source_file" || -L "$source_file" ]]; then
+              echo "Microsoft production source must be a regular, non-symlink file" >&2
+              exit 1
+            fi
+            expected='deb [arch=amd64,arm64,armhf signed-by=/usr/share/keyrings/microsoft-prod.gpg] https://packages.microsoft.com/ubuntu/24.04/prod noble main'
+            if ! awk -v expected="$expected" '
+              /^[[:space:]]*(#|$)/ { next }
+              $0 != expected { invalid = 1 }
+              { entries++ }
+              END { exit (invalid || entries != 1) }
+            ' "$source_file"; then
+              echo "Unexpected Microsoft production source content; refusing to modify APT sources" >&2
+              exit 1
+            fi
+            backup_dir=$(sudo mktemp -d "$sources_dir/.microsoft-prod.XXXXXX")
+            sudo mv -- "$source_file" "$backup_dir/microsoft-prod.list"
+            echo "Temporarily disabled only Microsoft production APT source"
+          fi
+          npx playwright install --with-deps chromium --only-shell
 
       - name: Run answer save-only browser scenarios
         run: npm run test:browser:answers
