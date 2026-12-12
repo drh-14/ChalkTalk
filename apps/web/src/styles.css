@@ -4174,6 +4174,9 @@ main
   font-size: 0.95rem;
   margin: 0.3rem 0 0;
 }
+main .statistics-heading p {
+  margin-top: var(--space-2);
+}
 .page-heading {
   margin-bottom: var(--space-2);
 }

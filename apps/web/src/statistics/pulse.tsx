@@ -192,7 +192,7 @@ export function CoursePulse({ courseId }: { courseId: string }) {
       <div className="pulse-meta">
         <p className="pulse-span">
           {plural(pulse.questions, "question")} from {span}, shown in{" "}
-          {pulse.timeZone.replaceAll("_", " ")} time.
+          {pulse.timeZone.replaceAll("_", " ")} time
         </p>
 
         <button
