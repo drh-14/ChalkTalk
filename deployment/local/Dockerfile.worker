@@ -7,11 +7,9 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY apps/api/package.json apps/api/package.json
 COPY apps/web/package.json apps/web/package.json
-RUN npm ci
+COPY deployment/local/ensure-node-modules.sh /usr/local/bin/ensure-node-modules
+RUN chmod +x /usr/local/bin/ensure-node-modules && ensure-node-modules true
 
 COPY . .
-
-COPY deployment/local/ensure-node-modules.sh /usr/local/bin/ensure-node-modules
-RUN chmod +x /usr/local/bin/ensure-node-modules
 
 ENTRYPOINT ["/usr/local/bin/ensure-node-modules"]

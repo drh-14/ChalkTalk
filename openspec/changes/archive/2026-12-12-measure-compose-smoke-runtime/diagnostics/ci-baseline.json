@@ -1,0 +1,614 @@
+{
+  "investigated_head": "2e87be91ebe0eb3d6b9826263542a81ffaa74187",
+  "runs": [
+    {
+      "kind": "main",
+      "run": 48111854057,
+      "head": "bec9842ad92b9fac9d213eb394ae023b61b81140",
+      "job_url": "https://github.com/drh-14/ChalkTalk/actions/runs/48111854057/job/147638731222",
+      "job_seconds": 2300.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "seconds": 3.0
+        },
+        {
+          "name": "Check out repository",
+          "seconds": 6.0
+        },
+        {
+          "name": "Set up Node.js",
+          "seconds": 11.0
+        },
+        {
+          "name": "Prepare Compose environment",
+          "seconds": 0.0
+        },
+        {
+          "name": "Validate default Compose configuration",
+          "seconds": 9.0
+        },
+        {
+          "name": "Install browser-test dependencies",
+          "seconds": 1206.0
+        },
+        {
+          "name": "Verify modular local startup and real phase boundaries",
+          "seconds": 902.0
+        },
+        {
+          "name": "Verify legacy PORT startup preflight",
+          "seconds": 1.0
+        },
+        {
+          "name": "Start local Compose stack",
+          "seconds": 72.0
+        },
+        {
+          "name": "Verify HTTPS API proxy and migrations",
+          "seconds": 0.0
+        },
+        {
+          "name": "Guard the isolated browser-test database",
+          "seconds": 1.0
+        },
+        {
+          "name": "Verify Caddy HTTPS routes, WebSocket upgrades, and persistent CA",
+          "seconds": 3.0
+        },
+        {
+          "name": "Verify local gateway in a real browser",
+          "seconds": 6.0
+        },
+        {
+          "name": "Verify core flows against the real API and database",
+          "seconds": 20.0
+        },
+        {
+          "name": "Upload core browser screenshots",
+          "seconds": 2.0
+        },
+        {
+          "name": "Verify two-browser concurrent collaboration",
+          "seconds": 4.0
+        },
+        {
+          "name": "Upload collaboration browser evidence",
+          "seconds": 2.0
+        },
+        {
+          "name": "Verify local image PDF and OCR tools",
+          "seconds": 0.0
+        },
+        {
+          "name": "Verify SeaweedFS object storage",
+          "seconds": 3.0
+        },
+        {
+          "name": "Verify course and discussion file APIs against PostgreSQL and SeaweedFS",
+          "seconds": 23.0
+        },
+        {
+          "name": "Verify stale application dependencies self-repair",
+          "seconds": 13.0
+        },
+        {
+          "name": "Collect Compose logs",
+          "seconds": 0.0
+        },
+        {
+          "name": "Stop Compose stack",
+          "seconds": 5.0
+        },
+        {
+          "name": "Post Set up Node.js",
+          "seconds": 1.0
+        },
+        {
+          "name": "Post Check out repository",
+          "seconds": 0.0
+        },
+        {
+          "name": "Complete job",
+          "seconds": 0.0
+        }
+      ],
+      "runtime_subtests": [
+        {
+          "name": "external pending without acknowledgment",
+          "seconds": 102.883
+        },
+        {
+          "name": "external bucket missing with consent",
+          "seconds": 1.566
+        },
+        {
+          "name": "external bucket denied with consent",
+          "seconds": 1.448
+        },
+        {
+          "name": "unavailable explicit SES source",
+          "seconds": 0.914
+        },
+        {
+          "name": "ordinary migration permission failure",
+          "seconds": 2.099
+        },
+        {
+          "name": "external semantic prerequisite missing",
+          "seconds": 1.382
+        },
+        {
+          "name": "true/true/resend",
+          "seconds": 287.723
+        },
+        {
+          "name": "true/true/sendgrid",
+          "seconds": 30.071
+        },
+        {
+          "name": "true/true/ses",
+          "seconds": 22.796
+        },
+        {
+          "name": "true/true/ses-default-chain",
+          "seconds": 26.298
+        },
+        {
+          "name": "true/false/resend",
+          "seconds": 67.148
+        },
+        {
+          "name": "true/false/sendgrid",
+          "seconds": 22.259
+        },
+        {
+          "name": "true/false/ses",
+          "seconds": 21.962
+        },
+        {
+          "name": "true/false/ses-default-chain",
+          "seconds": 24.842
+        },
+        {
+          "name": "false/true/resend",
+          "seconds": 71.898
+        },
+        {
+          "name": "false/true/sendgrid",
+          "seconds": 22.432
+        },
+        {
+          "name": "false/true/ses",
+          "seconds": 22.008
+        },
+        {
+          "name": "false/true/ses-default-chain",
+          "seconds": 24.851
+        },
+        {
+          "name": "false/false/resend",
+          "seconds": 66.196
+        },
+        {
+          "name": "false/false/sendgrid",
+          "seconds": 21.791
+        },
+        {
+          "name": "false/false/ses",
+          "seconds": 21.381
+        },
+        {
+          "name": "false/false/ses-default-chain",
+          "seconds": 24.328
+        }
+      ]
+    },
+    {
+      "kind": "pr",
+      "run": 48009809479,
+      "head": "b25d73382d05f4326f5626d14f87c415f2959d2a",
+      "job_url": "https://github.com/drh-14/ChalkTalk/actions/runs/48009809479/job/147284722371",
+      "job_seconds": 1499.0,
+      "steps": [
+        {
+          "name": "Set up job",
+          "seconds": 1.0
+        },
+        {
+          "name": "Check out repository",
+          "seconds": 2.0
+        },
+        {
+          "name": "Set up Node.js",
+          "seconds": 3.0
+        },
+        {
+          "name": "Prepare Compose environment",
+          "seconds": 0.0
+        },
+        {
+          "name": "Validate default Compose configuration",
+          "seconds": 5.0
+        },
+        {
+          "name": "Install browser-test dependencies",
+          "seconds": 42.0
+        },
+        {
+          "name": "Verify modular local startup and real phase boundaries",
+          "seconds": 1204.0
+        },
+        {
+          "name": "Verify legacy PORT startup preflight",
+          "seconds": 2.0
+        },
+        {
+          "name": "Start local Compose stack",
+          "seconds": 101.0
+        },
+        {
+          "name": "Verify HTTPS API proxy and migrations",
+          "seconds": 1.0
+        },
+        {
+          "name": "Guard the isolated browser-test database",
+          "seconds": 0.0
+        },
+        {
+          "name": "Verify Caddy HTTPS routes, WebSocket upgrades, and persistent CA",
+          "seconds": 5.0
+        },
+        {
+          "name": "Verify local gateway in a real browser",
+          "seconds": 5.0
+        },
+        {
+          "name": "Verify core flows against the real API and database",
+          "seconds": 28.0
+        },
+        {
+          "name": "Upload core browser screenshots",
+          "seconds": 2.0
+        },
+        {
+          "name": "Verify two-browser concurrent collaboration",
+          "seconds": 5.0
+        },
+        {
+          "name": "Upload collaboration browser evidence",
+          "seconds": 1.0
+        },
+        {
+          "name": "Verify local image PDF and OCR tools",
+          "seconds": 0.0
+        },
+        {
+          "name": "Verify SeaweedFS object storage",
+          "seconds": 4.0
+        },
+        {
+          "name": "Verify course and discussion file APIs against PostgreSQL and SeaweedFS",
+          "seconds": 28.0
+        },
+        {
+          "name": "Verify stale application dependencies self-repair",
+          "seconds": 23.0
+        },
+        {
+          "name": "Collect Compose logs",
+          "seconds": 0.0
+        },
+        {
+          "name": "Stop Compose stack",
+          "seconds": 34.0
+        },
+        {
+          "name": "Post Set up Node.js",
+          "seconds": 0.0
+        },
+        {
+          "name": "Post Check out repository",
+          "seconds": 0.0
+        },
+        {
+          "name": "Complete job",
+          "seconds": 0.0
+        }
+      ],
+      "runtime_subtests": [
+        {
+          "name": "external pending without acknowledgment",
+          "seconds": 151.763
+        },
+        {
+          "name": "external bucket missing with consent",
+          "seconds": 2.116
+        },
+        {
+          "name": "external bucket denied with consent",
+          "seconds": 2.041
+        },
+        {
+          "name": "unavailable explicit SES source",
+          "seconds": 1.256
+        },
+        {
+          "name": "ordinary migration permission failure",
+          "seconds": 2.968
+        },
+        {
+          "name": "external semantic prerequisite missing",
+          "seconds": 1.994
+        },
+        {
+          "name": "true/true/resend",
+          "seconds": 307.317
+        },
+        {
+          "name": "true/true/sendgrid",
+          "seconds": 31.775
+        },
+        {
+          "name": "true/true/ses",
+          "seconds": 24.506
+        },
+        {
+          "name": "true/true/ses-default-chain",
+          "seconds": 56.086
+        },
+        {
+          "name": "true/false/resend",
+          "seconds": 101.554
+        },
+        {
+          "name": "true/false/sendgrid",
+          "seconds": 25.293
+        },
+        {
+          "name": "true/false/ses",
+          "seconds": 23.811
+        },
+        {
+          "name": "true/false/ses-default-chain",
+          "seconds": 53.353
+        },
+        {
+          "name": "false/true/resend",
+          "seconds": 98.834
+        },
+        {
+          "name": "false/true/sendgrid",
+          "seconds": 26.593
+        },
+        {
+          "name": "false/true/ses",
+          "seconds": 23.667
+        },
+        {
+          "name": "false/true/ses-default-chain",
+          "seconds": 52.832
+        },
+        {
+          "name": "false/false/resend",
+          "seconds": 84.595
+        },
+        {
+          "name": "false/false/sendgrid",
+          "seconds": 27.65
+        },
+        {
+          "name": "false/false/ses",
+          "seconds": 22.985
+        },
+        {
+          "name": "false/false/ses-default-chain",
+          "seconds": 52.559
+        }
+      ]
+    },
+    {
+      "kind": "exact-current-main",
+      "run": 48939630140,
+      "head": "2e87be91ebe0eb3d6b9826263542a81ffaa74187",
+      "job_url": "https://github.com/drh-14/ChalkTalk/actions/runs/48939630140/job/150521173107",
+      "job_seconds": 1486,
+      "steps": [
+        {
+          "name": "Set up job",
+          "seconds": 2.0
+        },
+        {
+          "name": "Check out repository",
+          "seconds": 1.0
+        },
+        {
+          "name": "Set up Node.js",
+          "seconds": 9.0
+        },
+        {
+          "name": "Prepare Compose environment",
+          "seconds": 0.0
+        },
+        {
+          "name": "Validate default Compose configuration",
+          "seconds": 8.0
+        },
+        {
+          "name": "Install browser-test dependencies",
+          "seconds": 37.0
+        },
+        {
+          "name": "Verify modular local startup and real phase boundaries",
+          "seconds": 1203.0
+        },
+        {
+          "name": "Verify legacy PORT startup preflight",
+          "seconds": 1.0
+        },
+        {
+          "name": "Start local Compose stack",
+          "seconds": 96.0
+        },
+        {
+          "name": "Verify HTTPS API proxy and migrations",
+          "seconds": 1.0
+        },
+        {
+          "name": "Guard the isolated browser-test database",
+          "seconds": 1.0
+        },
+        {
+          "name": "Verify Caddy HTTPS routes, WebSocket upgrades, and persistent CA",
+          "seconds": 4.0
+        },
+        {
+          "name": "Verify local gateway in a real browser",
+          "seconds": 4.0
+        },
+        {
+          "name": "Verify core flows against the real API and database",
+          "seconds": 24.0
+        },
+        {
+          "name": "Upload core browser screenshots",
+          "seconds": 2.0
+        },
+        {
+          "name": "Verify two-browser concurrent collaboration",
+          "seconds": 4.0
+        },
+        {
+          "name": "Upload collaboration browser evidence",
+          "seconds": 1.0
+        },
+        {
+          "name": "Verify local image PDF and OCR tools",
+          "seconds": 1.0
+        },
+        {
+          "name": "Verify SeaweedFS object storage",
+          "seconds": 3.0
+        },
+        {
+          "name": "Verify course and discussion file APIs against PostgreSQL and SeaweedFS",
+          "seconds": 26.0
+        },
+        {
+          "name": "Verify stale application dependencies self-repair",
+          "seconds": 22.0
+        },
+        {
+          "name": "Collect Compose logs",
+          "seconds": 0.0
+        },
+        {
+          "name": "Stop Compose stack",
+          "seconds": 32.0
+        },
+        {
+          "name": "Post Set up Node.js",
+          "seconds": 0.0
+        },
+        {
+          "name": "Post Check out repository",
+          "seconds": 0.0
+        },
+        {
+          "name": "Complete job",
+          "seconds": 0.0
+        }
+      ],
+      "runtime_subtests": [
+        {
+          "name": "external pending without acknowledgment",
+          "seconds": 147.575
+        },
+        {
+          "name": "external bucket missing with consent",
+          "seconds": 1.973
+        },
+        {
+          "name": "external bucket denied with consent",
+          "seconds": 1.859
+        },
+        {
+          "name": "unavailable explicit SES source",
+          "seconds": 1.126
+        },
+        {
+          "name": "ordinary migration permission failure",
+          "seconds": 2.578
+        },
+        {
+          "name": "external semantic prerequisite missing",
+          "seconds": 2.033
+        },
+        {
+          "name": "true/true/resend",
+          "seconds": 330.038
+        },
+        {
+          "name": "true/true/sendgrid",
+          "seconds": 31.259
+        },
+        {
+          "name": "true/true/ses",
+          "seconds": 24.565
+        },
+        {
+          "name": "true/true/ses-default-chain",
+          "seconds": 54.309
+        },
+        {
+          "name": "true/false/resend",
+          "seconds": 92.688
+        },
+        {
+          "name": "true/false/sendgrid",
+          "seconds": 24.957
+        },
+        {
+          "name": "true/false/ses",
+          "seconds": 23.052
+        },
+        {
+          "name": "true/false/ses-default-chain",
+          "seconds": 51.487
+        },
+        {
+          "name": "false/true/resend",
+          "seconds": 101.199
+        },
+        {
+          "name": "false/true/sendgrid",
+          "seconds": 25.297
+        },
+        {
+          "name": "false/true/ses",
+          "seconds": 23.275
+        },
+        {
+          "name": "false/true/ses-default-chain",
+          "seconds": 53.338
+        },
+        {
+          "name": "false/false/resend",
+          "seconds": 83.978
+        },
+        {
+          "name": "false/false/sendgrid",
+          "seconds": 24.445
+        },
+        {
+          "name": "false/false/ses",
+          "seconds": 22.191
+        },
+        {
+          "name": "false/false/ses-default-chain",
+          "seconds": 50.363
+        }
+      ]
+    }
+  ]
+}
