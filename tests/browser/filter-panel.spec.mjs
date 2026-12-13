@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { fileURLToPath, URL } from "node:url";
 import { dirname, resolve } from "node:path";
 import process from "node:process";
@@ -249,13 +250,54 @@ for (const width of [320, 390, 1280])
     await expect(trigger).toBeFocused();
   });
 
-for (const width of [320, 390])
-  test(`open filters stay bounded when visual viewport shrinks ${width}`, async ({
+for (const scenario of [320, 390, "320 delayed font"])
+  test(`open filters stay bounded when visual viewport shrinks ${scenario}`, async ({
     page,
   }) => {
+    const width = scenario === "320 delayed font" ? 320 : scenario;
+    let releaseFonts;
+    let delayedFont;
+    if (scenario === "320 delayed font") {
+      await page.route("https://fonts.googleapis.com/**", (route) =>
+        route.fulfill({ contentType: "text/css", body: "" }),
+      );
+      const pendingFonts = new Promise((resolve) => {
+        releaseFonts = resolve;
+      });
+      const font = await readFile(
+        resolve(
+          root,
+          "node_modules/@excalidraw/excalidraw/dist/prod/fonts/Liberation/LiberationSans-Regular.woff2",
+        ),
+      );
+      await page.route("**/test-fonts/*.woff2", async (route) => {
+        if (route.request().url().endsWith("delayed.woff2")) await pendingFonts;
+        await route.fulfill({ contentType: "font/woff2", body: font });
+      });
+    }
     await page.setViewportSize({ width, height: 844 });
     await mockApi(page, "ta");
-    await page.goto(`${origin}/attachments-fixture.html?post=none`);
+    await page.goto(`${origin}/attachments-fixture.html?post=none`, {
+      waitUntil: releaseFonts ? "domcontentloaded" : "load",
+    });
+    if (releaseFonts) {
+      await page.addStyleTag({
+        content: `
+          @font-face { font-family: FixtureFallback; src: url("/test-fonts/fallback.woff2"); size-adjust: 150%; }
+          @font-face { font-family: FixtureDelayed; src: url("/test-fonts/delayed.woff2"); font-display: swap; }
+        `,
+      });
+      await page.evaluate(async () => {
+        await document.fonts.load("32px FixtureFallback", "Physics discussion");
+      });
+      await page.addStyleTag({
+        content:
+          ".course-header h1 { font-family: FixtureDelayed, FixtureFallback; }",
+      });
+      delayedFont = page.evaluate(() =>
+        document.fonts.load("32px FixtureDelayed", "Physics discussion"),
+      );
+    }
     await page.locator(".discussion-toolbar").evaluate((node) => {
       node.style.marginTop = "220px";
     });
@@ -266,6 +308,32 @@ for (const width of [320, 390])
     const name = dialog.getByRole("textbox", { name: "New folder name" });
     await name.focus();
     await expect(name).toBeFocused();
+    if (releaseFonts) {
+      expect(
+        (await box(page.locator(".course-header"))).height,
+      ).toBeGreaterThan(60);
+      expect(
+        await page.evaluate(
+          () =>
+            [...document.fonts].find((face) => face.family === "FixtureDelayed")
+              .status,
+        ),
+      ).toBe("loading");
+      releaseFonts();
+      await delayedFont;
+      await page.evaluate(() => document.fonts.ready);
+      expect(
+        await page.evaluate(
+          () =>
+            [...document.fonts].find((face) => face.family === "FixtureDelayed")
+              .status,
+        ),
+      ).toBe("loaded");
+      expect((await box(page.locator(".course-header"))).height).toBeLessThan(
+        60,
+      );
+    }
+    await page.evaluate(() => document.fonts.ready);
     const visualViewport = await page.evaluate(() => {
       const anchor = document.querySelector(".filter-overlay-trigger");
       const viewport = window.visualViewport;
@@ -285,7 +353,7 @@ for (const width of [320, 390])
       .poll(async () => (await box(trigger)).y)
       .toBeGreaterThan(visualViewport.offsetTop + visualViewport.height);
     await page.screenshot({
-      path: resolve(screenshots, `overlay-${width}-viewport-shrunk.png`),
+      path: resolve(screenshots, `overlay-${scenario}-viewport-shrunk.png`),
     });
     const bounds = await box(dialog);
     expect(bounds.y).toBeGreaterThanOrEqual(visualViewport.offsetTop + 15);

@@ -1,0 +1,547 @@
+{
+  "project": "ct-modular-timing-be06958f6a9e",
+  "source_head": "e2202215fd337575a920ac9c8e032d768c63dfab",
+  "working_tree_patch_sha256": "f33b9b3913ce7fdc95dfe9ef628f532cd63b4a9b9e4a5ac635bf7c796580e430",
+  "platform": "Colima linux/aarch64; existing shared image/layer cache, fresh owned volumes",
+  "uncached_first_build": false,
+  "resources": {
+    "memory_gib": 8,
+    "cpus": 2,
+    "data_disk_gib": 50
+  },
+  "scope": "application-only diagnostic; no monitoring/host mounts; not smoke-suite pass",
+  "cycles": [
+    {
+      "name": "fresh-volumes",
+      "seconds": 127.824,
+      "status": 0,
+      "services": [
+        {
+          "service": "gateway",
+          "created": "2026-12-12T09:06:17.165540875Z",
+          "started": "2026-12-12T09:06:30.332004889Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "web",
+          "created": "2026-12-12T09:06:02.58791893Z",
+          "started": "2026-12-12T09:06:24.692454926Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "collaboration",
+          "created": "2026-12-12T09:06:02.470891631Z",
+          "started": "2026-12-12T09:06:19.185538441Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "worker",
+          "created": "2026-12-12T09:06:02.469087753Z",
+          "started": "2026-12-12T09:06:19.325608139Z",
+          "health": null,
+          "dependency_installs": []
+        },
+        {
+          "service": "api",
+          "created": "2026-12-12T09:06:02.468192148Z",
+          "started": "2026-12-12T09:06:19.088195201Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "seaweedfs",
+          "created": "2026-12-12T09:05:49.337500384Z",
+          "started": "2026-12-12T09:05:49.393532038Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "postgres",
+          "created": "2026-12-12T09:05:42.823124051Z",
+          "started": "2026-12-12T09:05:43.545557762Z",
+          "health": "healthy",
+          "dependency_installs": []
+        }
+      ],
+      "health_events": [
+        {
+          "service": "postgres",
+          "action": "health_status: healthy",
+          "timeNano": 1797066348722610630
+        },
+        {
+          "service": "seaweedfs",
+          "action": "health_status: healthy",
+          "timeNano": 1797066354511160576
+        },
+        {
+          "service": "api",
+          "action": "health_status: healthy",
+          "timeNano": 1797066384258254958
+        },
+        {
+          "service": "collaboration",
+          "action": "health_status: healthy",
+          "timeNano": 1797066384380456052
+        },
+        {
+          "service": "web",
+          "action": "health_status: healthy",
+          "timeNano": 1797066389908184440
+        },
+        {
+          "service": "gateway",
+          "action": "health_status: healthy",
+          "timeNano": 1797066395560958406
+        }
+      ]
+    },
+    {
+      "name": "retained-volumes",
+      "seconds": 23.869,
+      "status": 0,
+      "services": [
+        {
+          "service": "gateway",
+          "created": "2026-12-12T09:06:17.165540875Z",
+          "started": "2026-12-12T09:06:54.558852674Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "web",
+          "created": "2026-12-12T09:06:02.58791893Z",
+          "started": "2026-12-12T09:06:48.933685189Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "collaboration",
+          "created": "2026-12-12T09:06:02.470891631Z",
+          "started": "2026-12-12T09:06:43.420613925Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "worker",
+          "created": "2026-12-12T09:06:02.469087753Z",
+          "started": "2026-12-12T09:06:43.218587913Z",
+          "health": null,
+          "dependency_installs": []
+        },
+        {
+          "service": "api",
+          "created": "2026-12-12T09:06:02.468192148Z",
+          "started": "2026-12-12T09:06:43.292523077Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "seaweedfs",
+          "created": "2026-12-12T09:05:49.337500384Z",
+          "started": "2026-12-12T09:05:49.393532038Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "postgres",
+          "created": "2026-12-12T09:05:42.823124051Z",
+          "started": "2026-12-12T09:05:43.545557762Z",
+          "health": "healthy",
+          "dependency_installs": []
+        }
+      ],
+      "health_events": [
+        {
+          "service": "api",
+          "action": "health_status: healthy",
+          "timeNano": 1797066408517839906
+        },
+        {
+          "service": "collaboration",
+          "action": "health_status: healthy",
+          "timeNano": 1797066408658467642
+        },
+        {
+          "service": "web",
+          "action": "health_status: healthy",
+          "timeNano": 1797066414154924981
+        },
+        {
+          "service": "gateway",
+          "action": "health_status: healthy",
+          "timeNano": 1797066419731913955
+        }
+      ]
+    }
+  ],
+  "cleanup": [
+    {
+      "kind": "containers",
+      "count": 7,
+      "seconds": 0.893,
+      "statuses": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "volumes",
+      "count": 9,
+      "seconds": 2.151,
+      "statuses": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "networks",
+      "count": 1,
+      "seconds": 0.088,
+      "statuses": [
+        0
+      ]
+    }
+  ],
+  "phases": [
+    {
+      "cycle": "fresh-volumes",
+      "phase": "config",
+      "started": "2026-12-12T09:04:28.393522+00:00",
+      "seconds": 0.122,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "gate-stop",
+      "started": "2026-12-12T09:04:28.557830+00:00",
+      "seconds": 0.076,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "build",
+      "started": "2026-12-12T09:04:28.675158+00:00",
+      "seconds": 73.868,
+      "status": 0,
+      "dependency_install_seconds": [
+        24.071
+      ],
+      "signals": [
+        "#1 DONE 0.0s",
+        "#2 DONE 0.0s",
+        "#3 DONE 0.0s",
+        "#4 DONE 0.0s",
+        "#5 DONE 0.0s",
+        "#6 [web internal] load metadata for docker.io/library/node:22-bookworm-slim",
+        "#6 DONE 0.2s",
+        "#7 DONE 0.0s",
+        "#8 [api internal] load build context",
+        "#8 transferring context: 255.98kB 0.1s done",
+        "#8 transferring context: 255.98kB 0.1s done",
+        "#8 DONE 0.1s",
+        "#9 CACHED",
+        "#10 CACHED",
+        "#11 CACHED",
+        "#12 CACHED",
+        "#13 CACHED",
+        "#14 CACHED",
+        "#15 [api 2/9] RUN apt-get update && apt-get install -y --no-install-recommends qpdf poppler-utils tesseract-ocr tesseract-ocr-eng && rm -rf /var/lib/apt/lists/*",
+        "#15 CACHED",
+        "#16 CACHED",
+        "#17 CACHED",
+        "#18 CACHED",
+        "#19 CACHED",
+        "#20 CACHED",
+        "#22 DONE 0.3s",
+        "#23 [web] exporting to image",
+        "#23 exporting layers",
+        "#23 exporting layers 0.5s done",
+        "#23 exporting manifest sha256:f7c89208914dd47dcc4b81dc60c481a956cf959915fca2e97914be3b5a76d0da done",
+        "#23 exporting config sha256:d89079021a289367d7daa32a72ddb5f833c8573e9c7ffec4575f0ae8fbc0ef92 done",
+        "#23 exporting attestation manifest sha256:f1fb2b72a686365b76f47a32ac51877587617309582c78516585b3e48a53b473 0.0s done",
+        "#23 exporting manifest list sha256:4db1f0cea5697a53b041e04c87abbe5e440548ded5ecd156ae4420a8b894df81 0.0s done",
+        "#23 naming to docker.io/library/ct-modular-timing-be06958f6a9e-web:latest done",
+        "#23 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-web:latest",
+        "#24 [collaboration] exporting to image",
+        "#24 exporting layers 0.5s done",
+        "#24 exporting manifest sha256:a1bc98a802aa9231470b28789248acf481330eff287595c674fe7b252beac8b7 done",
+        "#24 exporting config sha256:b0db14f24a7c5681bde6008314867e26e8e0e6e75e1db257b22531963e00fdb0 done",
+        "#24 exporting attestation manifest sha256:fea517fa95d445d9415da415527953977d62e9f5b804e99131b0b19777811d5b 0.0s done",
+        "#24 exporting manifest list sha256:33bbca03df5f99199aa46887c7a87e43b35e3dc8f8283bfb60c338351d3a7696 0.0s done",
+        "#24 naming to docker.io/library/ct-modular-timing-be06958f6a9e-collaboration:latest done",
+        "#24 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-collaboration:latest",
+        "#23 [web] exporting to image",
+        "#23 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-web:latest 19.5s done",
+        "#23 DONE 20.1s",
+        "#24 [collaboration] exporting to image",
+        "#24 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-collaboration:latest 19.5s done",
+        "#24 DONE 20.1s",
+        "#25 DONE 0.0s",
+        "#26 DONE 0.0s",
+        "#21 24.25 added 904 packages, and audited 907 packages in 24s",
+        "#21 DONE 24.8s",
+        "#27 DONE 0.5s",
+        "#28 [migrate] exporting to image",
+        "#28 exporting layers",
+        "#29 [worker] exporting to image",
+        "#30 [api] exporting to image",
+        "#28 [migrate] exporting to image",
+        "#28 exporting layers 28.8s done",
+        "#28 exporting manifest sha256:75b62340a7d0390e8303246d12e2d2d27d6a30dc15f48b30abec59c71ac0e171",
+        "#28 exporting manifest sha256:75b62340a7d0390e8303246d12e2d2d27d6a30dc15f48b30abec59c71ac0e171 0.0s done",
+        "#28 exporting config sha256:b551ba0622572dfe6abf4de20df2c5e9c7a51328e9f01acd1955e2a7aec46fe0 0.0s done",
+        "#28 exporting attestation manifest sha256:6c3f116287ab75324eb04f69df7d7bd5792366c64089a1ab8f633ceed916c5fc 0.0s done",
+        "#28 exporting manifest list sha256:7b91e7046ad994d8ddf30337f30b9ea3d0c73150defd5019ee388ecb30cbf836 0.0s done",
+        "#28 naming to docker.io/library/ct-modular-timing-be06958f6a9e-migrate:latest",
+        "#28 naming to docker.io/library/ct-modular-timing-be06958f6a9e-migrate:latest done",
+        "#28 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-migrate:latest",
+        "#29 [worker] exporting to image",
+        "#29 exporting layers 28.8s done",
+        "#29 exporting manifest sha256:49b45b9b66218edd21e231831263f29c9be40c15f7ee73f6ecf5adfcd4b7c744 0.0s done",
+        "#29 exporting config sha256:96ce657df72ccb638f319e72f701d8110e0913d91ab2cdd244fc6b541e66cc0a 0.0s done",
+        "#29 exporting attestation manifest sha256:d479f77a45dbf251c71edda1fc8e113505da4a313ab85ad26704dff16fafe35a 0.0s done",
+        "#29 exporting manifest list sha256:bac3a50025b0a05e8510aa28ba03b33ab39d1c0eb96ab3277050293a23a004d4 0.0s done",
+        "#29 naming to docker.io/library/ct-modular-timing-be06958f6a9e-worker:latest done",
+        "#29 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-worker:latest",
+        "#30 [api] exporting to image",
+        "#30 exporting layers 28.8s done",
+        "#30 exporting manifest sha256:90bdf9eb44c3060399b3d206b89d12d34a9e5483e8b73a1e038935f2ac32d487 0.0s done",
+        "#30 exporting config sha256:c9d7747ccbc3ab474995fd088cb796ea840bf967833b13325f846cc0d3740cb6 0.0s done",
+        "#30 exporting attestation manifest sha256:3c23849a55e5114cbd95d15b8ee90390ab4ec1ab25dc015aa8138b3a85c131ef 0.0s done",
+        "#30 exporting manifest list sha256:95d18345f0801ec8af06afd7d60b3e20b3c1685e11823d2c782df8aaa5396adf 0.0s done",
+        "#30 naming to docker.io/library/ct-modular-timing-be06958f6a9e-api:latest done",
+        "#30 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-api:latest",
+        "#28 [migrate] exporting to image",
+        "#28 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-migrate:latest 17.4s done",
+        "#28 DONE 46.4s",
+        "#29 [worker] exporting to image",
+        "#29 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-worker:latest 17.4s done",
+        "#29 DONE 46.4s",
+        "#30 [api] exporting to image",
+        "#32 DONE 0.1s",
+        "#31 DONE 0.1s",
+        "#30 [api] exporting to image",
+        "#30 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-api:latest 18.2s done",
+        "#30 DONE 47.1s",
+        "#33 DONE 0.0s"
+      ]
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "database-readiness",
+      "started": "2026-12-12T09:05:42.590834+00:00",
+      "seconds": 6.529,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "store-readiness",
+      "started": "2026-12-12T09:05:49.165587+00:00",
+      "seconds": 5.762,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "runtime-check",
+      "started": "2026-12-12T09:05:54.969564+00:00",
+      "seconds": 6.223,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "runtime-prepare",
+      "started": "2026-12-12T09:06:01.234113+00:00",
+      "seconds": 0.986,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "app-readiness",
+      "started": "2026-12-12T09:06:02.256881+00:00",
+      "seconds": 33.681,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "config",
+      "started": "2026-12-12T09:06:36.369022+00:00",
+      "seconds": 0.065,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "gate-stop",
+      "started": "2026-12-12T09:06:36.471314+00:00",
+      "seconds": 1.462,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "build",
+      "started": "2026-12-12T09:06:37.970446+00:00",
+      "seconds": 1.67,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": [
+        "#1 DONE 0.0s",
+        "#2 DONE 0.0s",
+        "#3 DONE 0.0s",
+        "#4 DONE 0.0s",
+        "#5 DONE 0.0s",
+        "#6 [worker internal] load metadata for docker.io/library/node:22-bookworm-slim",
+        "#6 DONE 0.3s",
+        "#7 DONE 0.1s",
+        "#8 [migrate internal] load build context",
+        "#8 transferring context: 211.48kB 0.1s",
+        "#8 transferring context: 211.48kB 0.1s done",
+        "#8 DONE 0.1s",
+        "#9 CACHED",
+        "#10 CACHED",
+        "#11 CACHED",
+        "#12 CACHED",
+        "#13 [migrate 2/9] RUN apt-get update && apt-get install -y --no-install-recommends qpdf poppler-utils tesseract-ocr tesseract-ocr-eng && rm -rf /var/lib/apt/lists/*",
+        "#13 CACHED",
+        "#14 CACHED",
+        "#15 CACHED",
+        "#16 CACHED",
+        "#17 CACHED",
+        "#18 CACHED",
+        "#19 CACHED",
+        "#20 CACHED",
+        "#21 CACHED",
+        "#22 CACHED",
+        "#23 CACHED",
+        "#24 [worker] exporting to image",
+        "#24 exporting layers done",
+        "#24 exporting manifest sha256:49b45b9b66218edd21e231831263f29c9be40c15f7ee73f6ecf5adfcd4b7c744 done",
+        "#24 exporting config sha256:96ce657df72ccb638f319e72f701d8110e0913d91ab2cdd244fc6b541e66cc0a done",
+        "#24 exporting attestation manifest sha256:8ade94710fee763c7026a57aa3e45cd76bc751d1ba11fbe25747600c499cabb7 0.0s done",
+        "#24 exporting manifest list sha256:569eca3f95e3a91d53764059f75f001495b833365a3d96668bb0a47f3775e9ce 0.0s done",
+        "#24 naming to docker.io/library/ct-modular-timing-be06958f6a9e-worker:latest",
+        "#24 naming to docker.io/library/ct-modular-timing-be06958f6a9e-worker:latest done",
+        "#24 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-worker:latest 0.0s done",
+        "#24 DONE 0.1s",
+        "#25 [collaboration] exporting to image",
+        "#25 exporting layers done",
+        "#25 exporting manifest sha256:a1bc98a802aa9231470b28789248acf481330eff287595c674fe7b252beac8b7 done",
+        "#25 exporting config sha256:b0db14f24a7c5681bde6008314867e26e8e0e6e75e1db257b22531963e00fdb0 done",
+        "#25 exporting attestation manifest sha256:11add688b48f956e28e2cbfb6bd2240d3a7f24d6caae676d58675d102e6aa4b2 0.1s done",
+        "#25 exporting manifest list sha256:d11c9b3c82914db6f7b2b80c2cba8de6c035f90331d44b38afca37abab1cb68c 0.0s done",
+        "#25 naming to docker.io/library/ct-modular-timing-be06958f6a9e-collaboration:latest done",
+        "#25 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-collaboration:latest 0.0s done",
+        "#25 DONE 0.1s",
+        "#26 [api] exporting to image",
+        "#26 exporting layers done",
+        "#26 exporting manifest sha256:90bdf9eb44c3060399b3d206b89d12d34a9e5483e8b73a1e038935f2ac32d487 done",
+        "#26 exporting config sha256:c9d7747ccbc3ab474995fd088cb796ea840bf967833b13325f846cc0d3740cb6 done",
+        "#26 exporting attestation manifest sha256:40871c94820c14246bd945af5dcd4c98e896034fdc020d5a1e66309ffa1374fa 0.0s done",
+        "#26 exporting manifest list sha256:9e719fac7f50a1b2fb1bd4fe3a90cc8d879af03bdd9b1aa4d5345f2faa50e6fd 0.0s done",
+        "#26 naming to docker.io/library/ct-modular-timing-be06958f6a9e-api:latest done",
+        "#26 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-api:latest done",
+        "#26 DONE 0.1s",
+        "#27 [web] exporting to image",
+        "#27 exporting layers done",
+        "#27 exporting manifest sha256:f7c89208914dd47dcc4b81dc60c481a956cf959915fca2e97914be3b5a76d0da done",
+        "#27 exporting config sha256:d89079021a289367d7daa32a72ddb5f833c8573e9c7ffec4575f0ae8fbc0ef92 done",
+        "#27 exporting attestation manifest sha256:9c3b6f4ec22cdfbff5a82dc0211b48ee77a639185cf3c00c2f6078d196857cd4 0.0s done",
+        "#27 exporting manifest list sha256:787a9ea763ef4c0057066c5232973c51f1b5a8f84679f263171ee50e80f6a249 0.0s done",
+        "#27 naming to docker.io/library/ct-modular-timing-be06958f6a9e-web:latest done",
+        "#27 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-web:latest done",
+        "#27 DONE 0.2s",
+        "#28 [migrate] exporting to image",
+        "#28 exporting layers done",
+        "#28 exporting manifest sha256:75b62340a7d0390e8303246d12e2d2d27d6a30dc15f48b30abec59c71ac0e171 done",
+        "#28 exporting config sha256:b551ba0622572dfe6abf4de20df2c5e9c7a51328e9f01acd1955e2a7aec46fe0 done",
+        "#28 exporting attestation manifest sha256:a3fc7d15f1f7f700fba2f125bcdd5d966948e9b4eef9ebf754908c94bb66d468 0.0s done",
+        "#28 exporting manifest list sha256:e5bab9061fe7691c17aed7508bb1af9ee69ce9e4efb2b90ce8ce5ee82c5cf000 0.0s done",
+        "#28 naming to docker.io/library/ct-modular-timing-be06958f6a9e-migrate:latest done",
+        "#28 unpacking to docker.io/library/ct-modular-timing-be06958f6a9e-migrate:latest done",
+        "#28 DONE 0.2s",
+        "#29 DONE 0.1s",
+        "#30 DONE 0.1s",
+        "#31 DONE 0.0s",
+        "#32 DONE 0.0s",
+        "#33 DONE 0.0s"
+      ]
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "database-readiness",
+      "started": "2026-12-12T09:06:39.683956+00:00",
+      "seconds": 0.645,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "store-readiness",
+      "started": "2026-12-12T09:06:40.367499+00:00",
+      "seconds": 0.63,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "runtime-check",
+      "started": "2026-12-12T09:06:41.036560+00:00",
+      "seconds": 0.945,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "runtime-prepare",
+      "started": "2026-12-12T09:06:42.020902+00:00",
+      "seconds": 0.934,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "app-readiness",
+      "started": "2026-12-12T09:06:42.992123+00:00",
+      "seconds": 17.148,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    }
+  ]
+}

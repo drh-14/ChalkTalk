@@ -1,0 +1,457 @@
+{
+  "project": "ct-modular-timing-6bd87cf84373",
+  "source_head": "e2202215fd337575a920ac9c8e032d768c63dfab",
+  "platform": "Colima linux/aarch64; existing shared image/layer cache, fresh owned volumes",
+  "resources": {
+    "memory_gib": 8,
+    "cpus": 2,
+    "data_disk_gib": 50
+  },
+  "scope": "application-only diagnostic; no monitoring/host mounts; not smoke-suite pass",
+  "cycles": [
+    {
+      "name": "fresh-volumes",
+      "seconds": 111.844,
+      "status": 0,
+      "services": [
+        {
+          "service": "gateway",
+          "created": "2026-12-12T08:20:40.706096096Z",
+          "started": "2026-12-12T08:21:13.015457702Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "web",
+          "created": "2026-12-12T08:20:29.744625266Z",
+          "started": "2026-12-12T08:20:46.343194056Z",
+          "health": "healthy",
+          "dependency_installs": [
+            {
+              "start": "2026-12-12T08:20:46.468871924Z",
+              "end": "2026-12-12T08:21:07.569751789Z",
+              "summary": "added 904 packages, and audited 907 packages in 21s"
+            }
+          ]
+        },
+        {
+          "service": "api",
+          "created": "2026-12-12T08:20:29.632405984Z",
+          "started": "2026-12-12T08:20:40.762967645Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "worker",
+          "created": "2026-12-12T08:20:29.631271598Z",
+          "started": "2026-12-12T08:20:40.847064617Z",
+          "health": null,
+          "dependency_installs": [
+            {
+              "start": "2026-12-12T08:20:40.966026270Z",
+              "end": "2026-12-12T08:21:01.841409963Z",
+              "summary": "added 904 packages, and audited 907 packages in 21s"
+            }
+          ]
+        },
+        {
+          "service": "collaboration",
+          "created": "2026-12-12T08:20:29.631187604Z",
+          "started": "2026-12-12T08:20:40.974577897Z",
+          "health": "healthy",
+          "dependency_installs": [
+            {
+              "start": "2026-12-12T08:20:41.097462553Z",
+              "end": "2026-12-12T08:21:03.414268977Z",
+              "summary": "added 904 packages, and audited 907 packages in 22s"
+            }
+          ]
+        },
+        {
+          "service": "seaweedfs",
+          "created": "2026-12-12T08:20:05.827143904Z",
+          "started": "2026-12-12T08:20:05.949839804Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "postgres",
+          "created": "2026-12-12T08:19:59.01409999Z",
+          "started": "2026-12-12T08:20:00.067612129Z",
+          "health": "healthy",
+          "dependency_installs": []
+        }
+      ],
+      "health_events": [
+        {
+          "service": "api",
+          "action": "health_status: healthy",
+          "timeNano": 1797063645989588416
+        },
+        {
+          "service": "collaboration",
+          "action": "health_status: healthy",
+          "timeNano": 1797063666793554706
+        },
+        {
+          "service": "web",
+          "action": "health_status: healthy",
+          "timeNano": 1797063672617352135
+        },
+        {
+          "service": "gateway",
+          "action": "health_status: healthy",
+          "timeNano": 1797063678193204774
+        }
+      ]
+    },
+    {
+      "name": "retained-volumes",
+      "seconds": 23.65,
+      "status": 0,
+      "services": [
+        {
+          "service": "gateway",
+          "created": "2026-12-12T08:20:40.706096096Z",
+          "started": "2026-12-12T08:21:37.006908249Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "web",
+          "created": "2026-12-12T08:20:29.744625266Z",
+          "started": "2026-12-12T08:21:31.426090663Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "api",
+          "created": "2026-12-12T08:20:29.632405984Z",
+          "started": "2026-12-12T08:21:25.780560143Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "worker",
+          "created": "2026-12-12T08:20:29.631271598Z",
+          "started": "2026-12-12T08:21:25.702607884Z",
+          "health": null,
+          "dependency_installs": []
+        },
+        {
+          "service": "collaboration",
+          "created": "2026-12-12T08:20:29.631187604Z",
+          "started": "2026-12-12T08:21:25.929715907Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "seaweedfs",
+          "created": "2026-12-12T08:20:05.827143904Z",
+          "started": "2026-12-12T08:20:05.949839804Z",
+          "health": "healthy",
+          "dependency_installs": []
+        },
+        {
+          "service": "postgres",
+          "created": "2026-12-12T08:19:59.01409999Z",
+          "started": "2026-12-12T08:20:00.067612129Z",
+          "health": "healthy",
+          "dependency_installs": []
+        }
+      ],
+      "health_events": [
+        {
+          "service": "api",
+          "action": "health_status: healthy",
+          "timeNano": 1797063690983782786
+        },
+        {
+          "service": "collaboration",
+          "action": "health_status: healthy",
+          "timeNano": 1797063691144967085
+        },
+        {
+          "service": "web",
+          "action": "health_status: healthy",
+          "timeNano": 1797063696579931612
+        },
+        {
+          "service": "gateway",
+          "action": "health_status: healthy",
+          "timeNano": 1797063702165472589
+        }
+      ]
+    }
+  ],
+  "cleanup": [
+    {
+      "kind": "containers",
+      "count": 7,
+      "seconds": 0.792,
+      "statuses": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "volumes",
+      "count": 9,
+      "seconds": 3.279,
+      "statuses": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "kind": "networks",
+      "count": 1,
+      "seconds": 0.092,
+      "statuses": [
+        0
+      ]
+    }
+  ],
+  "phases": [
+    {
+      "cycle": "fresh-volumes",
+      "phase": "config",
+      "started": "2026-12-12T08:19:27.143540+00:00",
+      "seconds": 0.156,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "gate-stop",
+      "started": "2026-12-12T08:19:27.336302+00:00",
+      "seconds": 0.068,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "build",
+      "started": "2026-12-12T08:19:27.441591+00:00",
+      "seconds": 31.38,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": [
+        "#1 DONE 0.0s",
+        "#2 DONE 0.0s",
+        "#3 DONE 0.0s",
+        "#4 DONE 0.0s",
+        "#5 DONE 0.0s",
+        "#6 [worker internal] load metadata for docker.io/library/node:22-bookworm-slim",
+        "#6 DONE 0.4s",
+        "#7 DONE 0.0s",
+        "#8 DONE 0.1s",
+        "#9 CACHED",
+        "#10 [worker  2/10] RUN apt-get update && apt-get install -y --no-install-recommends qpdf poppler-utils tesseract-ocr tesseract-ocr-eng && rm -rf /var/lib/apt/lists/*",
+        "#10 CACHED",
+        "#11 CACHED",
+        "#12 CACHED",
+        "#13 CACHED",
+        "#14 [worker  7/10] RUN npm ci",
+        "#14 CACHED",
+        "#15 CACHED",
+        "#16 CACHED",
+        "#17 CACHED",
+        "#18 CACHED",
+        "#19 [web 6/9] RUN npm ci",
+        "#19 CACHED",
+        "#20 DONE 0.3s",
+        "#21 DONE 0.3s",
+        "#22 DONE 0.1s",
+        "#23 DONE 0.1s",
+        "#24 DONE 0.2s",
+        "#25 DONE 0.2s",
+        "#26 DONE 27.9s",
+        "#27 DONE 27.9s",
+        "#31 DONE 0.0s",
+        "#32 DONE 0.0s",
+        "#29 DONE 29.3s",
+        "#28 DONE 29.3s",
+        "#30 DONE 29.3s",
+        "#33 DONE 0.0s",
+        "#34 DONE 0.0s",
+        "#35 DONE 0.0s"
+      ]
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "database-readiness",
+      "started": "2026-12-12T08:19:58.862103+00:00",
+      "seconds": 6.811,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "store-readiness",
+      "started": "2026-12-12T08:20:05.710248+00:00",
+      "seconds": 5.789,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "runtime-check",
+      "started": "2026-12-12T08:20:11.536338+00:00",
+      "seconds": 16.857,
+      "status": 0,
+      "dependency_install_seconds": [
+        9.793
+      ],
+      "signals": [
+        "added 904 packages, and audited 907 packages in 10s"
+      ]
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "runtime-prepare",
+      "started": "2026-12-12T08:20:28.431146+00:00",
+      "seconds": 1.017,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "fresh-volumes",
+      "phase": "app-readiness",
+      "started": "2026-12-12T08:20:29.484983+00:00",
+      "seconds": 49.178,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "config",
+      "started": "2026-12-12T08:21:19.079618+00:00",
+      "seconds": 0.066,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "gate-stop",
+      "started": "2026-12-12T08:21:19.182363+00:00",
+      "seconds": 1.488,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "build",
+      "started": "2026-12-12T08:21:20.709891+00:00",
+      "seconds": 1.544,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": [
+        "#1 DONE 0.0s",
+        "#2 DONE 0.0s",
+        "#3 DONE 0.0s",
+        "#4 DONE 0.0s",
+        "#5 DONE 0.0s",
+        "#6 [worker internal] load metadata for docker.io/library/node:22-bookworm-slim",
+        "#6 DONE 0.2s",
+        "#7 DONE 0.0s",
+        "#8 DONE 0.1s",
+        "#9 CACHED",
+        "#10 CACHED",
+        "#11 [worker  2/10] RUN apt-get update && apt-get install -y --no-install-recommends qpdf poppler-utils tesseract-ocr tesseract-ocr-eng && rm -rf /var/lib/apt/lists/*",
+        "#11 CACHED",
+        "#12 CACHED",
+        "#13 CACHED",
+        "#14 CACHED",
+        "#15 [worker  7/10] RUN npm ci",
+        "#15 CACHED",
+        "#16 CACHED",
+        "#17 CACHED",
+        "#18 [collaboration 6/9] RUN npm ci",
+        "#18 CACHED",
+        "#19 CACHED",
+        "#20 CACHED",
+        "#21 CACHED",
+        "#22 CACHED",
+        "#23 CACHED",
+        "#24 CACHED",
+        "#25 CACHED",
+        "#26 DONE 0.1s",
+        "#27 DONE 0.1s",
+        "#28 DONE 0.1s",
+        "#29 DONE 0.1s",
+        "#30 DONE 0.1s",
+        "#31 DONE 0.1s",
+        "#32 DONE 0.0s",
+        "#33 DONE 0.0s",
+        "#34 DONE 0.0s",
+        "#35 DONE 0.1s"
+      ]
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "database-readiness",
+      "started": "2026-12-12T08:21:22.291762+00:00",
+      "seconds": 0.649,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "store-readiness",
+      "started": "2026-12-12T08:21:22.979409+00:00",
+      "seconds": 0.64,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "runtime-check",
+      "started": "2026-12-12T08:21:23.657667+00:00",
+      "seconds": 0.898,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "runtime-prepare",
+      "started": "2026-12-12T08:21:24.592029+00:00",
+      "seconds": 0.905,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    },
+    {
+      "cycle": "retained-volumes",
+      "phase": "app-readiness",
+      "started": "2026-12-12T08:21:25.534405+00:00",
+      "seconds": 17.106,
+      "status": 0,
+      "dependency_install_seconds": [],
+      "signals": []
+    }
+  ]
+}
