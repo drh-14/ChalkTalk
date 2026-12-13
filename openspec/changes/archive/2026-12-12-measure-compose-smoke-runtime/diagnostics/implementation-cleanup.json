@@ -1,0 +1,84 @@
+{
+  "time": "2026-12-12T09:33:41.218685+00:00",
+  "owned_labelled_resources": [
+    {
+      "project": "ct-modular-timing-be06958f6a9e",
+      "containers": 0,
+      "volumes": 0,
+      "networks": 0,
+      "image_tags": 0
+    },
+    {
+      "project": "ct-modular-timing-3fd38e7fea8f",
+      "containers": 0,
+      "volumes": 0,
+      "networks": 0,
+      "image_tags": 0
+    },
+    {
+      "project": "ct-modular-timing-a96d7e00ccd7",
+      "containers": 0,
+      "volumes": 0,
+      "networks": 0,
+      "image_tags": 0
+    },
+    {
+      "project": "ct-modular-timing-6bd87cf84373",
+      "containers": 0,
+      "volumes": 0,
+      "networks": 0,
+      "image_tags": 0
+    },
+    {
+      "project": "ct-modular-75795-failure",
+      "containers": 0,
+      "volumes": 0,
+      "networks": 0,
+      "image_tags": 0
+    },
+    {
+      "project": "ct-modular-75795-11",
+      "containers": 0,
+      "volumes": 0,
+      "networks": 0,
+      "image_tags": 0
+    },
+    {
+      "project": "ct-modular-75795-10",
+      "containers": 0,
+      "volumes": 0,
+      "networks": 0,
+      "image_tags": 0
+    },
+    {
+      "project": "ct-modular-75795-01",
+      "containers": 0,
+      "volumes": 0,
+      "networks": 0,
+      "image_tags": 0
+    },
+    {
+      "project": "ct-modular-75795-00",
+      "containers": 0,
+      "volumes": 0,
+      "networks": 0,
+      "image_tags": 0
+    },
+    {
+      "project": "ct-modular-fingerprint-browser-d1bf2bd5d3",
+      "containers": 0,
+      "volumes": 0,
+      "networks": 0,
+      "image_tags": 0
+    }
+  ],
+  "dependency_contract_containers_remaining": 0,
+  "dependency_contract_volumes_remaining": 0,
+  "shared_containers_preserved": 30,
+  "baseline_volumes_preserved": 86,
+  "current_volume_count": 88,
+  "survivor_states_unchanged": true,
+  "shared_cleanup_performed": false,
+  "retained_anonymous_volumes_accepted_cleanup_exception": 2,
+  "deletion_authorized": false
+}

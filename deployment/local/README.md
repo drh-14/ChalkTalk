@@ -111,6 +111,7 @@ Development checks (not operator-host prerequisites):
 ```sh
 node --test deployment/local/tests/start.test.mjs
 node --test deployment/local/tests/start.runtime.test.mjs
+node --test deployment/local/tests/dependency-images.test.mjs
 npm run format:check
 npm run lint
 npm run typecheck
